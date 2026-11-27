@@ -18,8 +18,8 @@
 >   (bước 5 có kèm thân bài 1 trong prompt), Task 1 bảng `leis` + chấm cả bài, tự chấm khi không key, vmis → P.wrong,
 >   Dừng giữa lúc chấm + bấm Menu giữa lúc chấm không lỗi, ô Ghép bài không bị chốt khi mở sớm, khóa Nghe/Đọc đúng mức
 >   và không tính giờ khi đang ở màn khóa, Cài đặt lưu 0/30/-3, 8 tab 0 lỗi JS, mã xuất không chứa key, sáng + tối.
->   CHƯA thử: key AI thật, điện thoại thật. Giới hạn đang làm theo PHÚT; lúc chốt kế hoạch tao nói "2 lượt/ngày" —
->   đã báo user, chờ user chọn giữ phút hay đổi sang đếm lượt.
+>   CHƯA thử: key AI thật, điện thoại thật. Giới hạn tính theo PHÚT (không đếm lượt) — user đã chọn
+>   giữ theo phút (2026-11-27).
 >
 > Cũ: **phiên 2026-11-08 tối → 11-13 (sw `lo-ielts-v20`):**
 > - Chat Elaina: prompt thêm mục "NGHE LỜI HỌC VIÊN" (`chatPrompt`) — xin lý thuyết thì giảng, xin bài thì ra đề
