@@ -2,7 +2,22 @@
 
 > Đọc file này trước nếu là chat/session mới tiếp quản. File nằm NGAY TRONG repo
 > `serene1012/poewkfsdn-lkjxcoiwer` — clone repo này về là có đủ (app + handoff + bệ thử theme).
-> **MỚI NHẤT — phiên 2026-11-08 tối → 11-13 (sw `lo-ielts-v20`), đọc cái này trước:**
+> **MỚI NHẤT — phiên 2026-11-27 (sw `lo-ielts-v21`):**
+> - **Tab 6 · Writing mới** (các tab sau dời số: 7 · Thi thử, 8 · Tiến bộ). Viết từng bước rồi ghép bài:
+>   Task 2 (`W_T2`, 6 đề, mỗi đề gắn `topic` của VOCAB_TOPICS): đọc đề (chọn dạng) → paraphrase → câu quan điểm →
+>   thân bài 1 → thân bài 2 → kết → ghép bài & chấm 4 tiêu chí. Task 1 (`W_T1`, 4 đề, biểu đồ cột SVG `wChart` hoặc bảng):
+>   đọc biểu đồ → câu mở → overview → chi tiết 1 → 2 → ghép & chấm. Bước nhỏ chấm qua `gradeWithClaude` + `logWeak("writing")`;
+>   cả bài có prompt riêng (`wGradeFull`, JSON tr/cc/lr/gra + fixes + vmis). Từ chủ đề bị AI báo dùng sai → `P.wrong` (Ôn từ hay sai).
+>   Không key → tự chấm checklist (`wSelf`). Dữ liệu: `P.wd[id]` (nháp + điểm từng bước + band), `P.whist` (30 lần), `P.wt/wt1/wt2`.
+> - **Giới hạn Nghe + Đọc mỗi ngày** (user tự xin, vì hay cày 2 phần dễ): `P.lrcap` phút (mặc định 20, 0 = tắt, chỉnh trong
+>   Cài đặt), đo bằng `P.tlog`. Bước Writing / câu Speaking được chấm +5 phút, chấm cả bài Writing +15 (`P.lrb[ngày]`).
+>   Chặn ở `route()`, `startL`, `startR`, `newsStart` (không đuổi giữa lượt). Thi thử không bị giới hạn.
+> - **Speaking thêm đề:** Part 1 +6 (home, weather, cook, read, photo, trans), Part 2 +4 cue card kèm Part 3 (skill, app, advice, trip).
+>   Đề + bài mẫu viết mới, không chép đề thật. User duyệt thẳng trong chat (không qua DE_XUAT).
+> - Verify (localhost 8437, mobile 375, fetch giả, không key thật): đủ 7 bước Task 2 + chấm cả bài, Task 1 tự chấm,
+>   vmis → P.wrong, khóa Nghe/Đọc đúng mức, 8 tab 0 lỗi JS, mã xuất không chứa key, data test đã dọn.
+>
+> Cũ: **phiên 2026-11-08 tối → 11-13 (sw `lo-ielts-v20`):**
 > - Chat Elaina: prompt thêm mục "NGHE LỜI HỌC VIÊN" (`chatPrompt`) — xin lý thuyết thì giảng, xin bài thì ra đề
 >   đánh số rồi chờ, bị chê thì làm lại, chỉ từ chối chủ đề RÕ RÀNG ngoài lề. User báo bot cãi + từ chối nhầm → đã sửa (v17).
 > - ElevenLabs giám khảo Speaking: XONG (mục 9, v18). Nhiều key tự xoay, cache IndexedDB, nút "🎯 Giám khảo hỏi vặn".
