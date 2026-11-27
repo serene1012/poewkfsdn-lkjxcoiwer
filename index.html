@@ -940,6 +940,7 @@ function gain(n){P.xp+=n;P.xplog=P.xplog||{};const k=dayKey();P.xplog[k]=(P.xplo
 let tTick=null;
 function tBeat(){
   if(document.visibilityState!=="visible")return;
+  if((P.tab==="listening"||P.tab==="reading")&&$("lrW"))return; /* đang ở màn khóa Nghe/Đọc thì không tính giờ */
   const k=dayKey();P.tlog=P.tlog||{};P.tlog[k]=P.tlog[k]||{};
   P.tlog[k][P.tab]=(P.tlog[k][P.tab]||0)+15;save();
 }
@@ -2919,12 +2920,12 @@ const W_T1=[
   b1:"Thay đổi lớn nhất: xe máy 50% → 30%; xe buýt 20% → 35% và thành cách đi phổ biến nhất.",
   b2:"Còn lại: đi bộ 8% → 20%; ô tô 10% → 8% và xe đạp 12% → 7% (giảm nhẹ)."},
  {id:"leis",kind:"table",name:"Giờ giải trí theo tuổi",unit:"hours per week",q:"The table below shows the average number of hours per week that people in four age groups spent on three leisure activities. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
-  labels:["16–24","25–44","45–64","65+"],series:[{n:"Social media",v:[18,11,6,3]},{n:"Watching TV",v:[6,9,13,20]},{n:"Exercise",v:[5,3,3,4]}],
+  labels:["16–24","25–44","45–64","65+"],series:[{n:"Social media",v:[18,11,6,3]},{n:"Watching TV",v:[6,9,13,20]},{n:"Exercise",v:[5,3,3,2]}],
   mc:{q:"Đặc điểm nổi bật nhất để đưa vào Overview là gì?",a:"Time on social media fell with age, while TV watching rose with age.",o:["Older people spent more time on social media than young people.","Exercise was the most popular activity in every age group.","TV viewing time fell as people got older."],why:"Social media 18 → 3 giờ, TV 6 → 20 giờ: hai xu hướng ngược nhau là ý đáng đưa lên Overview. Exercise thấp nhất ở mọi nhóm nên câu 2 sai."},
   para:"The table gives information about how many hours each week people in four age groups typically spent on social media, television and exercise.",
   over:"Overall, time spent on social media declined with age, whereas television viewing showed the opposite pattern, and exercise took up the least time in every group.",
   b1:"Social media: nhóm 16–24 cao nhất 18 giờ, giảm dần còn 3 giờ ở nhóm 65+. TV thì ngược lại: 6 giờ → 20 giờ.",
-  b2:"Exercise thấp nhất mọi nhóm: 5 giờ (16–24), 3 giờ (25–44 và 45–64), nhích lên 4 giờ (65+)."},
+  b2:"Exercise thấp nhất mọi nhóm: 5 giờ (16–24), 3 giờ (25–44 và 45–64), còn 2 giờ (65+)."},
  {id:"water",kind:"bar",name:"Nước dùng cho việc gì",unit:"%",q:"The chart below shows the proportion of water used for agriculture, industry and households in three countries. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
   labels:["Country A","Country B","Country C"],series:[{n:"Agriculture",v:[80,40,15]},{n:"Industry",v:[12,45,60]},{n:"Households",v:[8,15,25]}],
   mc:{q:"Đặc điểm nổi bật nhất để đưa vào Overview là gì?",a:"Agriculture used most water in Country A, but industry was the largest user in Countries B and C.",o:["Agriculture was the largest user in all three countries.","Households used the most water in Country C.","Industry used the least water in every country."],why:"Nước A nông nghiệp 80%, còn B và C công nghiệp cao nhất (45% và 60%). Nước C hộ gia đình chỉ 25%, thua công nghiệp, nên câu 2 sai."},
@@ -3074,7 +3075,7 @@ function wView(si){
   const ta=$("wrAns");
   if(st.k==="full"){ta.value=d.full||wJoin();$("wJoin").onclick=()=>{if(ta.value.trim()&&!confirm("Ghép lại sẽ thay bài trong ô bằng các khúc ở từng bước. Ghép chứ?"))return;ta.value=wJoin();wInput()}}
   else ta.value=d[st.k]||"";
-  ta.oninput=wInput;wInput();
+  ta.oninput=()=>wInput();wInput(true);
   const ins=e=>{const b=e.target.closest("[data-w]");if(!b)return;const v=ta.value.replace(/\s+$/,"");ta.value=(v?v+" ":"")+b.dataset.w+" ";ta.focus();wInput()};
   if($("wFr"))$("wFr").onclick=ins;if($("wVw"))$("wVw").onclick=ins;
   if($("wPrev"))$("wPrev").onclick=()=>{save();wView(si-1)};
@@ -3082,9 +3083,10 @@ function wView(si){
 }
 function wJoin(){const d=W.d,j=a=>a.map(x=>(x||"").trim()).filter(Boolean);
   return (W.tt==="t1"?j([d.para,d.over,d.b1,d.b2]):j([j([d.para,d.thesis]).join(" "),d.b1,d.b2,d.concl])).join("\n\n")}
-function wInput(){
-  const ta=$("wrAns");if(!ta||!W)return;const v=ta.value;W.d[W.st.k]=v.slice(0,6000);
-  clearTimeout(wSaveT);wSaveT=setTimeout(save,500);
+/* noSave: lúc mới mở bước chỉ đếm từ, không lưu — để ô Ghép bài chưa sửa tay thì lần sau vẫn tự ghép lại từ các bước */
+function wInput(noSave){
+  const ta=$("wrAns");if(!ta||!W)return;const v=ta.value;
+  if(!noSave){W.d[W.st.k]=v.slice(0,6000);clearTimeout(wSaveT);wSaveT=setTimeout(save,500)}
   const n=sWords(v),need=W.st.k==="full"?(W.tt==="t1"?150:250):0;
   $("wWc").textContent=n+" từ"+(need?(n>=need?" · đủ độ dài":` · còn thiếu ${need-n} từ`):"");
   const u=$("wUsedN");if(u){const ws=wWords(W.tt,W.t),us=wUsed(v,ws);u.innerHTML=`đã dùng <b>${us.length}/${ws.length}</b>`+(ws.length?` · ${ws.map(w=>`<span class="chip" style="${us.includes(w)?"border-color:var(--good)":"opacity:.6"}">${us.includes(w)?"✓ ":""}${esc(w.w)}</span>`).join(" ")}`:"")}
@@ -3116,7 +3118,8 @@ function wSelf(reason){
     fb("good",`<b>+${g} XP</b> · mở thêm ${full?15:5} phút Nghe + Đọc. Tự giác thế là tốt.${wAfter()}`);wAfterWire()};
 }
 function wGradeErr(e){const c=e&&e.code;
-  if(c==="cancelled"){$("fb").hidden=true;return}
+  const f=$("fb");if(!f||!$("wrAns"))return; /* đã rời màn viết (bấm Menu / đổi bước) thì thôi */
+  if(c==="cancelled"){f.hidden=true;return}
   if(NO_AI.includes(c)){SAMPLE=null;wSelf("AI không chấm được (key sai hoặc hết hạn, xem lại trong Cài đặt), nên mày tự chấm theo checklist.");return}
   wSelf(c==="rate_limited"?"AI đang bận vì gọi nhiều quá. Tạm tự chấm, lát nữa thử lại sau.":"Lần này chấm bị lỗi. Mày tự chấm theo checklist, hoặc bấm chấm lại sau.");
 }

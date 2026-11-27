@@ -14,8 +14,12 @@
 >   Chặn ở `route()`, `startL`, `startR`, `newsStart` (không đuổi giữa lượt). Thi thử không bị giới hạn.
 > - **Speaking thêm đề:** Part 1 +6 (home, weather, cook, read, photo, trans), Part 2 +4 cue card kèm Part 3 (skill, app, advice, trip).
 >   Đề + bài mẫu viết mới, không chép đề thật. User duyệt thẳng trong chat (không qua DE_XUAT).
-> - Verify (localhost 8437, mobile 375, fetch giả, không key thật): đủ 7 bước Task 2 + chấm cả bài, Task 1 tự chấm,
->   vmis → P.wrong, khóa Nghe/Đọc đúng mức, 8 tab 0 lỗi JS, mã xuất không chứa key, data test đã dọn.
+> - Verify (localhost 8437, mobile 375, fetch giả, không key thật): Task 2 bước 1–7 chấm qua wGrade/wGradeFull
+>   (bước 5 có kèm thân bài 1 trong prompt), Task 1 bảng `leis` + chấm cả bài, tự chấm khi không key, vmis → P.wrong,
+>   Dừng giữa lúc chấm + bấm Menu giữa lúc chấm không lỗi, ô Ghép bài không bị chốt khi mở sớm, khóa Nghe/Đọc đúng mức
+>   và không tính giờ khi đang ở màn khóa, Cài đặt lưu 0/30/-3, 8 tab 0 lỗi JS, mã xuất không chứa key, sáng + tối.
+>   CHƯA thử: key AI thật, điện thoại thật. Giới hạn đang làm theo PHÚT; lúc chốt kế hoạch tao nói "2 lượt/ngày" —
+>   đã báo user, chờ user chọn giữ phút hay đổi sang đếm lượt.
 >
 > Cũ: **phiên 2026-11-08 tối → 11-13 (sw `lo-ielts-v20`):**
 > - Chat Elaina: prompt thêm mục "NGHE LỜI HỌC VIÊN" (`chatPrompt`) — xin lý thuyết thì giảng, xin bài thì ra đề
