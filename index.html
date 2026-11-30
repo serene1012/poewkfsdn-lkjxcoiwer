@@ -255,6 +255,16 @@ textarea:focus{border-color:var(--accent)}
 .met{border:2px dashed var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
 .met .t{font-size:12px;font-weight:900;letter-spacing:.05em;color:var(--muted)}
 .met .t small{font-weight:600;letter-spacing:0;font-size:12px}
+/* Lộ trình bài học Writing */
+.wl-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.wl-item{display:flex;gap:12px;align-items:center;min-height:60px;padding:10px 14px}
+.wl-item small{display:block;color:var(--muted);font-size:13px;font-weight:600}
+.wl-item:disabled{opacity:.55}
+.wl-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);font-weight:900;font-size:14px}
+.wl-ex{border-radius:12px;padding:9px 12px;background:var(--head);font-size:16px}
+.wl-ex.ok{background:var(--good-soft)}.wl-ex.no{background:var(--bad-soft)}
+.wl-ex small{display:block;color:var(--muted);font-size:13.5px;font-weight:700;margin-top:2px}
+.wl-ex .say{width:36px;height:36px;font-size:15px;vertical-align:middle;margin-left:4px}
 .mtag{display:inline-block;padding:0 8px;border-radius:99px;font-size:12.5px;font-weight:800;border:1.5px solid currentColor;vertical-align:1px}
 .mtag.lo{color:var(--bad)}.mtag.ok{color:var(--good)}.mtag.hi{color:var(--gold-d)}
 .sample{white-space:pre-line}
@@ -3041,6 +3051,335 @@ const W_FULL_CHK={
  t2:["Đủ 4 đoạn: mở bài, 2 thân bài, kết bài","Từ 250 từ trở lên","Quan điểm giữ nguyên từ đầu tới cuối","Có từ nối giữa các đoạn và trong đoạn","Dùng được ít nhất 3 từ trong danh sách từ vựng"],
  t1:["Có câu mở đầu và đoạn Overview","Từ 150 từ trở lên","Số liệu đúng, có so sánh","Không nêu ý kiến cá nhân"]
 };
+/* ===== LỘ TRÌNH BÀI HỌC WRITING: học từng khúc trước, luyện đề sau =====
+   W_COURSE: chặng → bài. Mỗi bài: id, n, goal, steps[] = bước luyện đề liên quan ("t2_para"…, để hiện nút Ôn bài trong wView),
+   learn[] = thẻ giảng {h, p[], ex[[kiểu "ok"|"no"|"", câu, ghi chú]]}, quiz[] = {src?, q, a, o[], why},
+   write? = {task, src, sample, check[], min}. **chữ** = in đậm. Tiến độ: P.wl[id] = {t, ok, n}.
+   Mở khóa: Chặng 0 trước; trong mỗi chặng học theo thứ tự. Chặng Task 2 và Task 1 độc lập với nhau. */
+const W_COURSE=[
+{key:"base",name:"Chặng 0 · Làm quen",lessons:[
+ {id:"w0",n:"Bài thi Writing gồm những gì",goal:"Biết phải viết mấy bài, bao nhiêu từ, chấm theo gì.",learn:[
+  {h:"60 phút, 2 bài",p:["**Task 1**: tả một biểu đồ, bảng hoặc quy trình. Ít nhất **150 từ**, nên dành khoảng **20 phút**.","**Task 2**: viết một bài luận trả lời một câu hỏi xã hội (giáo dục, môi trường, công nghệ…). Ít nhất **250 từ**, khoảng **40 phút**.","Task 2 chiếm số điểm **gấp đôi** Task 1, nên lộ trình này dạy Task 2 trước."]},
+  {h:"Giám khảo chấm theo 4 tiêu chí",p:["**Task Response** (Task 1 gọi là Task Achievement): trả lời đúng và đủ cái đề hỏi.","**Coherence & Cohesion**: bài có bố cục, chia đoạn rõ, các ý nối với nhau hợp lý.","**Lexical Resource**: từ vựng đủ dùng, đúng nghĩa, đúng cách kết hợp từ.","**Grammatical Range & Accuracy**: câu đúng ngữ pháp, có trộn câu đơn với câu phức.","Mỗi tiêu chí là 25% điểm. Band Writing là trung bình của 4 cái này."]},
+  {h:"Người mới nên ưu tiên cái gì",p:["Band 5.5–6 không cần từ vựng khủng. Cần 3 thứ: **trả lời đúng đề**, **chia đoạn rõ**, **câu đúng ngữ pháp**.","Câu ngắn mà đúng ăn điểm hơn câu dài mà sai. Vững rồi mới tập câu phức."],
+   ex:[["no","Nowadays, technology which is developing very fast make many people they become lazy.","Cố viết dài nên sai 3 chỗ: make → makes, thừa they, become lazy đặt sai chỗ."],["ok","Technology is developing very fast. As a result, many people have become less active.","Hai câu ngắn, đúng, ý vẫn rõ."]]},
+  {h:"Lộ trình này học thế nào",p:["Mỗi bài có 3 phần: **đọc giảng** từng thẻ → **làm vài câu hỏi** cho chắc đã hiểu → **tự viết một câu nhỏ** cho AI chấm (không có key AI thì tự chấm theo checklist).","Học xong chặng Task 2 thì sang phần **Luyện đề từng bước**: viết từng khúc của một đề thật rồi ghép thành bài."]}],
+ quiz:[
+  {q:"Task 2 phải viết ít nhất bao nhiêu từ?",a:"250 từ",o:["150 từ","200 từ","400 từ"],why:"Task 1 tối thiểu 150 từ, Task 2 tối thiểu 250 từ. Viết thiếu là bị trừ điểm Task Response."},
+  {q:"Nên chia 60 phút thế nào?",a:"Task 1 khoảng 20 phút, Task 2 khoảng 40 phút",o:["Mỗi bài 30 phút","Task 1 khoảng 40 phút, Task 2 khoảng 20 phút","Làm Task 1 thật kỹ, còn dư bao nhiêu thì làm Task 2"],why:"Task 2 dài hơn và nhiều điểm gấp đôi nên cần nhiều thời gian hơn."},
+  {q:"Đang band 4.5–5, muốn lên 6 thì ưu tiên gì nhất?",a:"Trả lời đúng đề, chia đoạn rõ, câu đúng ngữ pháp",o:["Nhồi thật nhiều từ vựng khó","Viết thật dài, càng nhiều từ càng tốt","Học thuộc một bài mẫu rồi chép vào mọi đề"],why:"Từ khó dùng sai còn bị trừ điểm. Bài học thuộc thì lệch đề. Đúng đề, đúng ngữ pháp, bố cục rõ là nền của band 6."}]},
+ {id:"w1",n:"Viết câu đúng trước đã",goal:"Tránh 4 lỗi câu cơ bản người Việt hay dính.",learn:[
+  {h:"Câu nào cũng cần chủ ngữ + động từ",p:["Tiếng Việt nói \"Công nghệ rất quan trọng\" là đủ câu. Tiếng Anh phải có động từ, ở đây là **is**."],
+   ex:[["no","Technology very important in modern life.","Thiếu động từ."],["ok","Technology is very important in modern life.",""]]},
+  {h:"Động từ phải khớp chủ ngữ",p:["Chủ ngữ số ít (he, she, it, a student, everyone, the number of…) thì động từ hiện tại thêm **s/es**: makes, has, is.","Chủ ngữ số nhiều (people, students, children) thì không thêm: make, have, are."],
+   ex:[["no","Many people thinks that the number of cars are increasing.",""],["ok","Many people think that the number of cars is increasing.","people → think; the number → is"]]},
+  {h:"Không nối hai câu bằng dấu phẩy",p:["Hai câu hoàn chỉnh mà chỉ có dấu phẩy ở giữa là lỗi (gọi là comma splice). Sửa bằng dấu chấm, hoặc thêm từ nối: and, but, so, because."],
+   ex:[["no","Fast food is cheap, it is unhealthy.",""],["ok","Fast food is cheap, but it is unhealthy.","Thêm but."],["ok","Fast food is cheap. However, it is unhealthy.","Hoặc tách thành 2 câu."]]},
+  {h:"Viết kiểu học thuật, không viết kiểu chat",p:["Không viết tắt: don't → do not, can't → cannot.","Bỏ từ văn nói: kids → children, a lot of → many, gonna → going to.","Không dùng you để nói chung chung. Dùng people hoặc individuals."],
+   ex:[["no","Kids don't go outside a lot because you can play games at home.",""],["ok","Children do not spend much time outdoors because they can play games at home.",""]]}],
+ quiz:[
+  {q:"Câu nào đúng?",a:"Every student needs a quiet place to study.",o:["Every student need a quiet place to study.","Every students needs a quiet place to study.","Every student needing a quiet place to study."],why:"Every + danh từ số ít (student), động từ số ít (needs)."},
+  {q:"Câu nào bị lỗi nối bằng dấu phẩy?",a:"Prices are rising, many families are struggling.",o:["Prices are rising, so many families are struggling.","Because prices are rising, many families are struggling.","Prices are rising. Many families are struggling."],why:"Hai câu hoàn chỉnh chỉ nối bằng dấu phẩy. Ba câu kia có so, because hoặc dấu chấm."},
+  {q:"Câu nào hợp văn viết Task 2 nhất?",a:"Many young people spend several hours a day on social media.",o:["Lots of kids are on social media like all day.","You can see young people use social media a lot.","Young people they use social media too much."],why:"Câu 1 có từ văn nói (lots of, kids, like). Câu 2 dùng you chung chung. Câu 3 thừa chủ ngữ they."},
+  {q:"Câu nào thiếu động từ?",a:"Public transport in big cities very crowded.",o:["Public transport in big cities is very crowded.","Public transport in big cities becomes crowded at rush hour.","Public transport in big cities can be very crowded."],why:"Thiếu is. Lỗi dịch thẳng từ tiếng Việt này rất hay gặp."}],
+ write:{task:"Dịch sang tiếng Anh. Viết đúng là được, chưa cần hay.",src:"Nhiều sinh viên đi làm thêm vì học phí đắt.",sample:"Many students work part-time because tuition fees are expensive.",check:["Có chủ ngữ và động từ (students work)","because + một câu đầy đủ (tuition fees are…)","Chủ ngữ số nhiều đi với động từ không thêm s (fees are)"],min:6}}
+]},
+{key:"t2",name:"Chặng 1 · Task 2 từng khúc",practice:"t2",lessons:[
+ {id:"t2a",n:"Đọc đề: đề bắt mày làm gì?",goal:"Nhận ra 5 dạng đề Task 2 qua câu hỏi cuối.",steps:["t2_type"],learn:[
+  {h:"Mỗi đề có 2 phần",p:["**Chủ đề**: câu đầu, nói về chuyện gì (học phí, rác thải, làm việc ở nhà…).","**Câu hỏi**: câu cuối, nói mày phải LÀM gì với chủ đề đó. Điểm Task Response phụ thuộc vào câu này.","Luôn gạch chân câu hỏi cuối trước khi nghĩ ý."],
+   ex:[["","Some people believe that university education should be free for every student. **To what extent do you agree or disagree?**","Chủ đề: đại học miễn phí. Câu hỏi: mày đồng ý tới mức nào."]]},
+  {h:"5 dạng đề hay gặp",p:["**To what extent do you agree or disagree?** → nói mày đồng ý tới đâu.","**Discuss both views and give your own opinion.** → bàn cả hai phía, rồi nói mày theo phía nào.","**Do the advantages outweigh the disadvantages?** → nói lợi, nói hại, rồi kết luận bên nào nặng hơn.","**What are the causes…? What can be done…?** → một đoạn nguyên nhân, một đoạn giải pháp.","**Hai câu hỏi riêng** (Why is this happening? Is it positive or negative?) → mỗi thân bài trả lời một câu."]},
+  {h:"Bẫy: đúng chủ đề mà sai câu hỏi",p:["Đề hỏi nguyên nhân và giải pháp mà mày viết lợi và hại thì tiếng Anh hay mấy, Task Response vẫn bị kéo xuống khoảng band 5.","Đề hỏi ý kiến (agree/disagree, outweigh, own opinion) mà mày không nói rõ mình nghĩ gì cũng bị trừ."]}],
+ quiz:[
+  {src:"Many people now shop online instead of going to stores. Do the advantages of this outweigh the disadvantages?",q:"Đề này bắt mày làm gì?",a:"Nói lợi, nói hại, rồi kết luận bên nào nặng hơn",o:["Chỉ liệt kê các lợi ích","Nêu nguyên nhân và giải pháp","Bàn hai quan điểm của hai nhóm người"],why:"Có chữ outweigh: phải cân lợi và hại rồi nói bên nào nặng hơn."},
+  {src:"Traffic congestion is getting worse in many cities. What are the causes, and what can be done to solve this problem?",q:"Đề này bắt mày làm gì?",a:"Một đoạn nguyên nhân, một đoạn giải pháp",o:["Nói mày đồng ý hay không đồng ý","Nói lợi và hại của giao thông","Kể kinh nghiệm kẹt xe của mày"],why:"What are the causes + what can be done = dạng nguyên nhân và giải pháp."},
+  {src:"Some people think children should start school at a very young age, while others believe they should wait until they are older. Discuss both views and give your own opinion.",q:"Đề này bắt mày làm gì?",a:"Bàn cả hai phía rồi nói mày theo phía nào",o:["Chỉ viết về phía mày đồng ý","Bàn cả hai phía, không cần nói ý mày","Nêu nguyên nhân trẻ đi học sớm"],why:"Discuss both views and give your own opinion: thiếu một phía hoặc thiếu ý mày đều mất điểm."},
+  {src:"Governments should ban all advertising aimed at children. To what extent do you agree or disagree?",q:"Đề này bắt mày làm gì?",a:"Nói rõ mày đồng ý tới mức nào và giữ quan điểm đó cả bài",o:["Bàn lợi và hại của quảng cáo nói chung","Kể các loại quảng cáo cho trẻ em","Nêu nguyên nhân có nhiều quảng cáo"],why:"To what extent do you agree or disagree: dạng nêu quan điểm."}]},
+ {id:"t2b",n:"Paraphrase đề",goal:"Viết lại đề bằng lời của mày, làm câu đầu của mở bài.",steps:["t2_para"],learn:[
+  {h:"Mở bài Task 2 chỉ cần 2 câu",p:["Câu 1: **paraphrase đề**, tức nói lại ý của đề bằng lời khác.","Câu 2: **câu quan điểm** (bài sau học).","Chép nguyên văn đề thì giám khảo không tính những chữ đó, còn bị đánh giá thấp phần từ vựng."]},
+  {h:"Cách 1: đổi từ đồng nghĩa",p:["Chỉ đổi những từ mày chắc nghĩa. Từ không có đồng nghĩa an toàn (university, internet, government) cứ giữ nguyên."],
+   ex:[["","people → individuals / many citizens"],["","free → without paying tuition fees"],["","rubbish → waste"],["","important → essential / vital"]]},
+  {h:"Cách 2: đổi cấu trúc câu",p:["Đổi cách mở câu, hoặc đổi động từ thành danh từ."],
+   ex:[["","Some people believe that… → It is sometimes argued that…"],["","…is increasing → there has been an increase in…"],["","…should be free → students should not have to pay…"]]},
+  {h:"So sánh 3 câu",p:["Đề: Some people believe that university education should be free for every student."],
+   ex:[["no","Some people believe that university education should be free for every student.","Chép nguyên đề: không được điểm."],["no","Some people believe that university should be cheap for all children.","Đổi sai nghĩa: free khác cheap, student khác children."],["ok","It is sometimes argued that all students should be able to attend university without paying tuition fees.","Đổi cấu trúc + đổi từ, giữ đủ ý."]]}],
+ quiz:[
+  {src:"Đề: Many people think that public transport should be free.",q:"Câu paraphrase nào tốt nhất?",a:"It is often argued that people should be able to use buses and trains without paying.",o:["Many people think that public transport should be free.","Many people think that public transport should be cheaper.","Public transport is very important for many people."],why:"Câu 1 chép đề. Câu 2 đổi nghĩa (free thành cheaper). Câu 3 mất ý chính."},
+  {src:"Đề: The number of people living alone is increasing.",q:"Câu paraphrase nào tốt nhất?",a:"There has been a rise in the number of people who live on their own.",o:["The number of people living alone is increasing very much.","People who live alone are very lonely.","Many people want to live alone in the future."],why:"Đổi increasing thành there has been a rise, alone thành on their own, ý giữ nguyên. Hai câu cuối đổi hẳn ý."},
+  {q:"Từ nào thay được cho important mà không đổi nghĩa?",a:"essential",o:["expensive","famous","difficult"],why:"essential = rất cần thiết, gần nghĩa important. Ba từ kia nghĩa khác hẳn."}],
+ write:{task:"Paraphrase câu đề sau thành 1 câu của mày.",src:"Many people believe that children should learn a foreign language at primary school.",sample:"It is widely argued that young learners ought to start studying another language in primary education.",check:["Giữ đủ ý: trẻ nhỏ, học ngoại ngữ, ở tiểu học","Không chép nguyên cụm dài của đề","Chưa nêu ý kiến của mày","Chỉ 1 câu"],min:8}},
+ {id:"t2c",n:"Câu quan điểm (thesis)",goal:"Trả lời thẳng câu hỏi của đề trong 1 câu.",steps:["t2_thesis"],learn:[
+  {h:"Thesis là gì",p:["Câu thứ hai của mở bài, trả lời thẳng câu hỏi đề. Giám khảo đọc câu này là biết cả bài đi về đâu.","Thesis tốt còn **hé lộ 2 ý** mày sẽ viết ở 2 thân bài."],
+   ex:[["no","There are many advantages and disadvantages of this issue.","Không trả lời gì cả."],["ok","I agree with this view because free tuition gives poorer students a fair chance and creates a more skilled workforce.","Nói rõ: đồng ý. Hé lộ 2 ý: cơ hội công bằng, lao động giỏi hơn."]]},
+  {h:"Khung cho từng dạng đề",p:["**Agree/disagree**: I agree / disagree with this view because… and…","**Discuss both views**: This essay will discuss both views before explaining why I believe…","**Outweigh**: In my opinion, the advantages of this trend outweigh its disadvantages.","**Causes + solutions**: The main causes are… and…, and both governments and individuals can help to solve it.","**Hai câu hỏi**: This is mainly because…, and I believe it is a positive development."]},
+  {h:"Giữ một quan điểm từ đầu tới cuối",p:["Mở bài nói đồng ý thì thân bài và kết bài cũng phải đồng ý. Đổi phe giữa chừng là lỗi Task Response nặng.","Mẹo cho người mới: chọn phe **dễ tìm ví dụ nhất**, không cần là phe mày thật lòng tin."]}],
+ quiz:[
+  {src:"Đề: Students should be required to do unpaid community work. To what extent do you agree or disagree?",q:"Thesis nào tốt nhất?",a:"I agree with this idea because community work teaches teenagers responsibility and helps local people.",o:["Community work is a very interesting topic nowadays.","There are both good and bad points about community work.","In this essay, I will talk about community work."],why:"Chỉ đáp án đúng trả lời câu hỏi (I agree) và hé lộ 2 ý. Ba câu kia không có quan điểm."},
+  {src:"Đề: Do the advantages of tourism outweigh the disadvantages?",q:"Thesis nào tốt nhất?",a:"In my opinion, the benefits of tourism, such as jobs and income, outweigh its drawbacks.",o:["Tourism has many advantages and many disadvantages.","Tourism is popular in Vietnam, especially in Da Nang.","I will discuss the advantages of tourism in this essay."],why:"Đề outweigh bắt mày nói bên nào nặng hơn. Chỉ đáp án đúng làm vậy."},
+  {q:"Mở bài mày viết I disagree. Thân bài 2 nên viết gì?",a:"Thêm một lý do nữa cho việc không đồng ý",o:["Lý do để đồng ý, cho cân bằng","Đổi sang đồng ý vì thấy hợp lý hơn","Kể một câu chuyện không liên quan"],why:"Dạng agree/disagree thì cả bài bảo vệ một quan điểm. Có thể nhắc phía kia nhưng phải bác lại."}],
+ write:{task:"Viết câu quan điểm cho đề này. Dùng khung: I agree / I disagree with this view because … and …",src:"Some people think that all students should wear school uniforms. To what extent do you agree or disagree?",sample:"I agree with this view because uniforms reduce pressure about clothes and help students focus on their studies.",check:["Nói rõ đồng ý hay không","Có 2 lý do (sẽ thành 2 thân bài)","1 câu, đúng ngữ pháp"],min:10}},
+ {id:"t2d",n:"Câu chủ đề của thân bài",goal:"Mở mỗi thân bài bằng 1 câu nêu đúng 1 ý.",steps:["t2_b1","t2_b2"],learn:[
+  {h:"Một thân bài = một ý",p:["Thân bài 1 viết lý do thứ nhất trong thesis, thân bài 2 viết lý do thứ hai.","Câu đầu tiên của đoạn (**topic sentence**) nói luôn ý đó. Đọc câu đầu là biết cả đoạn bàn gì."]},
+  {h:"Công thức: từ nối + ý chính",ex:[["ok","Firstly, free university education gives students from poor families a fair chance.",""],["ok","Secondly, school uniforms help students concentrate on learning.",""],["ok","On the other hand, working from home can make employees feel isolated.",""]]},
+  {h:"2 lỗi hay gặp",p:["**Quá chung**: câu đúng nhưng không nói ý gì cụ thể.","**Nhồi nhiều ý**: một câu chứa 3–4 ý, cả đoạn sẽ lan man."],
+   ex:[["no","Firstly, education is very important.","Quá chung."],["no","Firstly, uniforms are cheap, look nice, stop bullying and save time.","4 ý trong 1 câu."],["ok","Firstly, uniforms reduce bullying about clothes.","Một ý, rõ ràng."]]}],
+ quiz:[
+  {src:"Thesis: I agree that students should do community work because it teaches responsibility and helps local people.",q:"Câu chủ đề nào hợp nhất cho thân bài 1?",a:"Firstly, community work teaches teenagers to be responsible.",o:["Firstly, many teenagers are lazy nowadays.","Firstly, community work is good, cheap and popular in many countries.","Firstly, I will talk about community work."],why:"Đáp án lấy đúng lý do 1 trong thesis. Các câu kia lạc ý, nhồi nhiều ý, hoặc không nói ý gì."},
+  {src:"Thesis: I agree that students should do community work because it teaches responsibility and helps local people.",q:"Câu chủ đề nào hợp cho thân bài 2?",a:"Secondly, this kind of work brings real benefits to local communities.",o:["Secondly, community work teaches teenagers to be responsible.","Secondly, students should study hard to pass exams.","Secondly, there are many types of community work."],why:"Thân bài 2 lấy lý do 2 (giúp người dân địa phương). Câu đầu tiên trong các lựa chọn sai lặp lại ý thân bài 1."},
+  {q:"Câu chủ đề nào tốt nhất?",a:"Firstly, online learning allows students to study at their own pace.",o:["Firstly, online learning is a thing that many people talk about.","Firstly, the internet.","Firstly, online learning is cheap, flexible, modern and fun."],why:"Đáp án có một ý rõ (học theo tốc độ riêng). Firstly, the internet không phải câu; câu cuối nhồi 4 ý."}],
+ write:{task:"Viết câu chủ đề cho thân bài 1 của đề: Do the advantages of working from home outweigh the disadvantages? Thân bài 1 nói về một lợi ích.",src:"Gợi ý ý: đỡ mất thời gian và tiền đi lại.",sample:"Firstly, working from home saves employees a great deal of time and money on commuting.",check:["Bắt đầu bằng từ nối (Firstly, / One major advantage is that…)","Chỉ 1 ý chính","Câu đầy đủ chủ ngữ + động từ"],min:8}},
+ {id:"t2e",n:"Phát triển ý: giải thích + ví dụ",goal:"Biến 1 câu chủ đề thành đoạn 80–100 từ.",steps:["t2_b1","t2_b2"],learn:[
+  {h:"Khung 4 bước của một thân bài",p:["1. **Câu chủ đề**: ý chính.","2. **Giải thích**: vì sao ý đó đúng, nó dẫn tới chuyện gì.","3. **Ví dụ**: một tình huống cụ thể.","4. **Câu chốt**: nối lại với câu hỏi của đề.","Mỗi phần 1–2 câu. Đủ 4 phần là được khoảng 80–100 từ."]},
+  {h:"Giải thích: trả lời câu hỏi Vì sao?",p:["Khung câu: This is because… / This means that… / As a result, …"],
+   ex:[["ok","Firstly, working from home saves employees time. **This is because** they do not have to travel to the office every day. **As a result**, they have more time to rest or spend with their families.",""]]},
+  {h:"Ví dụ: cụ thể, gần gũi",p:["Khung câu: For example, … / For instance, …","Ví dụ không cần số liệu thật. Lấy tình huống quen thuộc: một thành phố, một nghề, một nhóm người. Đừng bịa nghiên cứu kiểu “A study by Harvard shows…”."],
+   ex:[["no","For example, many people save time.","Chỉ lặp lại ý, không cụ thể."],["ok","For example, an office worker in Ho Chi Minh City can spend up to two hours a day in traffic.","Có người, có nơi, có chi tiết."]]},
+  {h:"Cả đoạn ráp lại",ex:[["ok","Firstly, working from home saves employees a great deal of time. This is because they do not have to travel to the office every day. For example, an office worker in Ho Chi Minh City can spend up to two hours a day in traffic. Without this journey, people have more time to rest, exercise or spend with their families. Therefore, this is a clear benefit of remote work.","Chủ đề → giải thích → ví dụ → kết quả → câu chốt. Khoảng 70 từ, thêm 1 câu giải thích nữa là đủ 80–100."]]}],
+ quiz:[
+  {src:"Firstly, school uniforms reduce bullying about clothes.",q:"Câu nào nên đi ngay sau để GIẢI THÍCH?",a:"This is because all students look the same, so nobody is judged for wearing cheap clothes.",o:["For example, my school had a blue uniform.","In conclusion, uniforms are good.","Secondly, uniforms are cheap."],why:"Giải thích trả lời câu hỏi vì sao. Các câu kia là ví dụ yếu, kết bài, hoặc nhảy sang ý mới."},
+  {q:"Câu ví dụ nào tốt nhất cho ý: Online learning lets students study at their own pace.",a:"For instance, a student who finds maths difficult can watch the same lesson several times.",o:["For example, online learning is very good.","For example, a study by Oxford University shows that 95% of students love online learning.","For example, there are many online courses."],why:"Ví dụ tốt là tình huống cụ thể khớp ý. Các câu kia chỉ lặp ý, bịa số liệu, hoặc không chứng minh được gì."},
+  {q:"Đoạn nào đủ khung nhất?",a:"Firstly, cycling improves health. This is because it is a form of exercise. For example, people who cycle to work every day are often fitter. Therefore, more people should cycle.",o:["Firstly, cycling improves health. Cycling is good. Cycling is very popular.","Firstly, cycling improves health, it is good exercise, people are fitter.","Cycling. Health. For example, exercise."],why:"Đáp án có đủ chủ đề, giải thích, ví dụ, câu chốt. Các đoạn kia lặp ý, nối câu bằng dấu phẩy, hoặc không thành câu."}],
+ write:{task:"Viết tiếp đoạn sau: thêm 1 câu giải thích (This is because…) và 1 câu ví dụ (For example…). Chép luôn câu chủ đề vào đầu.",src:"Firstly, learning English opens up better job opportunities.",sample:"Firstly, learning English opens up better job opportunities. This is because many international companies need employees who can communicate with foreign partners. For example, an accountant who speaks English well can work for a multinational firm and earn a higher salary.",check:["Có câu giải thích (This is because… / This means that…)","Có ví dụ cụ thể (một người, một nghề, một nơi)","Không lạc sang ý khác","Câu đúng ngữ pháp"],min:25}},
+ {id:"t2f",n:"Từ nối cho mạch lạc",goal:"Dùng đúng từ nối để giám khảo đọc trơn tru.",learn:[
+  {h:"Từ nối mở đoạn",p:["Thân bài 1: **Firstly,** / **To begin with,** / **On the one hand,**","Thân bài 2: **Secondly,** / **In addition,** / **On the other hand,** (khi bàn phía ngược lại)","Kết bài: **In conclusion,** / **To sum up,**"]},
+  {h:"Từ nối trong đoạn, theo nghĩa",p:["**Thêm ý**: In addition, / Moreover, / also","**Nguyên nhân**: because + câu / because of + danh từ","**Kết quả**: so / As a result, / Therefore,","**Tương phản**: but / However, / Although + câu","**Ví dụ**: For example, / For instance, / such as + danh từ"]},
+  {h:"Dấu câu với However",p:["However không nối hai câu bằng dấu phẩy được. Đặt nó đầu câu mới, sau nó là dấu phẩy."],
+   ex:[["no","Cars are convenient, however, they cause pollution.",""],["ok","Cars are convenient. However, they cause pollution.",""],["ok","Although cars are convenient, they cause pollution.","Although nối được hai vế trong một câu. Đừng thêm but nữa."]]},
+  {h:"Đừng nhồi",p:["Câu nào cũng Moreover, Furthermore… nghe như máy. Khoảng 1 từ nối cho 1–2 câu là vừa.","Dùng **this / these** để nối ý mà khỏi lặp cả cụm: This problem…, These changes…"]}],
+ quiz:[
+  {q:"Many people enjoy cycling. ___, it is not safe on busy roads.",a:"However",o:["Therefore","For example","Because"],why:"Hai ý trái nhau (thích đạp xe / không an toàn) nên dùng However."},
+  {q:"Fast food is cheap and quick. ___, many students eat it every day.",a:"As a result",o:["However","Although","For instance"],why:"Rẻ và nhanh là nguyên nhân, ăn mỗi ngày là kết quả."},
+  {q:"___ public transport is cheap, many people still prefer motorbikes.",a:"Although",o:["However","Because","Despite"],why:"Although + câu đầy đủ, nối hai vế trái ngược. Despite phải đi với danh từ; However không mở một vế phụ như vậy."},
+  {q:"Some jobs are very stressful, ___ nursing and teaching.",a:"such as",o:["because","so","however"],why:"such as + danh từ (nursing, teaching) để nêu ví dụ."}],
+ write:{task:"Nối 2 câu sau thành 1 câu, dùng although hoặc because.",src:"Online shopping is convenient. Many people still prefer going to the shops.",sample:"Although online shopping is convenient, many people still prefer going to the shops.",check:["Chỉ một từ nối (không viết Although…, but…)","Có dấu phẩy sau vế Although","Nghĩa hợp lý"],min:8}},
+ {id:"t2g",n:"Kết bài",goal:"Chốt bài trong 1–2 câu, không thêm ý mới.",steps:["t2_concl"],learn:[
+  {h:"Kết bài làm 2 việc",p:["**Nhắc lại quan điểm** bằng lời khác (không chép lại thesis).","**Tóm 2 ý chính** của hai thân bài.","Bắt đầu bằng In conclusion, hoặc To sum up,"],
+   ex:[["","Thesis: I agree with this view because uniforms reduce pressure about clothes and help students focus on their studies."],["ok","In conclusion, I believe school uniforms are beneficial, since they stop students worrying about clothes and allow them to concentrate on learning.","Cùng quan điểm, cùng 2 ý, nhưng đổi lời."]]},
+  {h:"3 điều cấm",p:["Không thêm ý mới (ý mới phải nằm ở thân bài).","Không đổi quan điểm.","Không viết dài: 1–2 câu, khoảng 30–40 từ."],
+   ex:[["no","In conclusion, uniforms are good. Also, schools should teach more art and music.","Thêm ý mới không liên quan."]]}],
+ quiz:[
+  {src:"Thesis: In my opinion, the advantages of working from home outweigh the disadvantages.",q:"Kết bài nào đúng nhất?",a:"In conclusion, although remote work can be isolating, I believe its benefits of saving time and money are more significant.",o:["In conclusion, working from home has many disadvantages, so people should go to the office.","In conclusion, the government should build more offices in the city centre.","In conclusion, there are advantages and disadvantages."],why:"Đáp án giữ quan điểm (lợi hơn hại) và nhắc 2 ý. Các câu kia đổi phe, thêm ý mới, hoặc không có quan điểm."},
+  {q:"Kết bài nên dài khoảng bao nhiêu?",a:"1–2 câu",o:["Một đoạn dài như thân bài","4–5 câu để tóm thật kỹ","Không cần kết bài nếu hết giờ"],why:"Kết bài ngắn gọn. Thiếu hẳn kết bài sẽ bị trừ Coherence & Cohesion, nên sắp hết giờ cũng viết 1 câu."},
+  {q:"Câu nào KHÔNG nên có trong kết bài?",a:"Another reason is that uniforms are cheaper than normal clothes.",o:["To sum up, I strongly support school uniforms.","In conclusion, uniforms reduce bullying and help students focus.","Overall, I believe the benefits of uniforms are clear."],why:"Another reason… là đưa ý mới. Ý mới phải viết ở thân bài."}],
+ write:{task:"Viết kết bài 1 câu cho bài có thesis sau.",src:"Thesis: I agree that students should do community work because it teaches responsibility and helps local people.",sample:"In conclusion, I believe community work is valuable for students, as it makes them more responsible and benefits the people around them.",check:["Bắt đầu bằng In conclusion, / To sum up,","Giữ nguyên quan điểm đồng ý","Nhắc 2 ý nhưng đổi lời","Không thêm ý mới"],min:12}},
+ {id:"t2h",n:"Ráp cả bài trong 40 phút",goal:"Nắm bố cục 4 đoạn và cách chia giờ trước khi luyện đề.",steps:["t2_full"],learn:[
+  {h:"Bố cục 4 đoạn",p:["**Mở bài** (2 câu, ~40 từ): paraphrase đề + thesis.","**Thân bài 1** (~90 từ): ý 1, giải thích, ví dụ, câu chốt.","**Thân bài 2** (~90 từ): ý 2, giải thích, ví dụ, câu chốt.","**Kết bài** (1–2 câu, ~35 từ).","Cộng lại khoảng 260–280 từ, vượt mức 250 an toàn. Giữa các đoạn cách một dòng trống."]},
+  {h:"Chia 40 phút",p:["**5 phút**: đọc đề, gạch chân câu hỏi, ghi dàn ý.","**30 phút**: viết.","**5 phút**: soát lỗi."]},
+  {h:"Dàn ý 5 phút, ghi tiếng Việt cũng được",ex:[["","Đề: Đồng phục học sinh. Đồng ý không?"],["","Quan điểm: đồng ý."],["","TB1: bớt áp lực quần áo → ví dụ: học sinh nhà nghèo không bị chê."],["","TB2: tập trung học hơn → ví dụ: sáng không mất thời gian chọn đồ."]]},
+  {h:"Soát lỗi 5 phút: dò đúng 4 thứ",p:["Động từ có khớp chủ ngữ không (s/es)?","Thì có đúng không?","Có câu nào nối bằng dấu phẩy không?","Danh từ số nhiều đã thêm s chưa, có thiếu a/the không?"]}],
+ quiz:[
+  {q:"Mở bài Task 2 gồm những gì?",a:"Paraphrase đề + câu quan điểm",o:["Định nghĩa chủ đề + lịch sử của nó","Câu quan điểm + 3 ví dụ","Chép lại đề + I will discuss"],why:"Mở bài ngắn: nói lại đề, rồi trả lời thẳng câu hỏi."},
+  {q:"Dàn ý nên làm lúc nào?",a:"5 phút đầu, trước khi viết",o:["Không cần, viết tới đâu nghĩ tới đó","Sau khi viết xong mở bài","5 phút cuối"],why:"Có dàn ý trước thì 2 thân bài không lặp ý và không lạc đề."},
+  {q:"Bài Task 2 nên có mấy đoạn?",a:"4 đoạn",o:["1 đoạn dài","2 đoạn","7–8 đoạn ngắn"],why:"Mở bài, 2 thân bài, kết bài. 3 thân bài cũng được nhưng người mới dễ thiếu giờ."}]}
+]},
+{key:"t1",name:"Chặng 2 · Task 1 từng khúc",practice:"t1",lessons:[
+ {id:"t1a",n:"Đọc biểu đồ trước khi viết",goal:"Biết nhìn cái gì và Task 1 cấm làm gì.",steps:["t1_read"],learn:[
+  {h:"Task 1 chỉ TẢ, không bàn",p:["Mày chỉ mô tả số liệu: cái gì cao, cái gì thấp, cái gì tăng, giảm.","**Không** nêu ý kiến (I think…), **không** đoán nguyên nhân (because people are richer…). Viết vậy là bị trừ điểm."]},
+  {h:"4 câu hỏi trước khi viết",p:["1. Biểu đồ nói về **cái gì**, ở **đâu**?","2. **Đơn vị** là gì: %, triệu người, giờ mỗi tuần?","3. Có **mốc thời gian** không? Năm đã qua thì dùng thì quá khứ.","4. Cái gì **nổi bật nhất**: cao nhất, thấp nhất, tăng mạnh nhất, đổi ngôi?"]},
+  {h:"Bố cục 4 đoạn",p:["**Câu mở đầu**: viết lại đề.","**Overview**: 1–2 câu nêu đặc điểm lớn nhất.","**Chi tiết 1** và **Chi tiết 2**: dẫn số, so sánh. Gom số liệu thành 2 nhóm."]}],
+ quiz:[
+  {q:"Câu nào KHÔNG được viết trong Task 1?",a:"I think smartphones became popular because they are cheaper now.",o:["Smartphone ownership rose from 12% to 92%.","The figure for computers peaked at 62% in 2015.","By 2025, internet access had reached 94%."],why:"Câu đó vừa nêu ý kiến vừa đoán nguyên nhân. Task 1 chỉ tả số liệu."},
+  {src:"Số liệu: Cà phê 30% (2010) → 55% (2020). Trà 50% (2010) → 35% (2020).",q:"Đặc điểm nổi bật nhất là gì?",a:"Coffee overtook tea as the more popular drink.",o:["Tea was more popular than coffee in both years.","Both drinks became more popular.","Coffee fell slightly over the period."],why:"Cà phê tăng, trà giảm, cà phê vượt trà. Đổi ngôi là chi tiết nổi bật nhất."},
+  {q:"Biểu đồ có các năm 2005, 2015, 2025 (đều đã qua). Dùng thì gì là chính?",a:"Quá khứ đơn (rose, fell, was)",o:["Hiện tại đơn (rises, falls)","Tương lai (will rise)","Hiện tại tiếp diễn (is rising)"],why:"Số liệu của những năm đã qua thì dùng quá khứ. Chỉ khi biểu đồ có số dự báo cho tương lai mới dùng will / is expected to."}]},
+ {id:"t1b",n:"Câu mở đầu Task 1",goal:"Viết lại đề trong 1 câu, đủ cái gì, ở đâu, khi nào.",steps:["t1_para"],learn:[
+  {h:"Đổi các cụm của đề",ex:[["","shows → illustrates / compares / gives information about"],["","the percentage of → the proportion of"],["","from 2005 to 2025 → between 2005 and 2025"],["","people in one country → residents of a particular country"]]},
+  {h:"Giữ đủ thông tin",p:["Câu mở phải còn đủ: **cái gì**, **ở đâu**, **khi nào**, **đơn vị** (nếu có). Thiếu thì giám khảo không biết mày đang tả gì."]},
+  {h:"So sánh",p:["Đề: The chart below shows the percentage of students who travelled to campus by bus, car and bicycle in 2015 and 2025."],
+   ex:[["no","The chart below shows the percentage of students who travelled to campus by bus, car and bicycle.","Chép đề, còn mất năm."],["ok","The bar chart compares the proportion of students who used buses, cars and bicycles to get to campus in 2015 and 2025.","Đổi từ, đủ ý."]]}],
+ quiz:[
+  {src:"Đề: The table shows the number of tourists who visited three cities in 2010 and 2020.",q:"Câu mở đầu nào tốt nhất?",a:"The table gives information about how many tourists travelled to three cities in 2010 and 2020.",o:["The table shows the number of tourists who visited three cities.","Tourism is a very important industry for many cities.","The table shows that tourists increased a lot."],why:"Các câu kia chép đề và mất năm, lạc đề, hoặc nhảy luôn vào kết quả."},
+  {q:"Từ nào thay cho shows trong câu mở đầu?",a:"illustrates",o:["proves","explains why","thinks"],why:"illustrates = thể hiện, minh họa. Biểu đồ không chứng minh (proves) hay giải thích nguyên nhân (explains why)."},
+  {q:"Câu mở đầu nên dài mấy câu?",a:"1 câu",o:["3–4 câu","Không cần, vào thẳng số liệu","Một đoạn dài giới thiệu chủ đề"],why:"Chỉ 1 câu paraphrase đề. Phần ăn điểm nằm ở Overview và chi tiết."}],
+ write:{task:"Viết câu mở đầu cho đề này.",src:"The chart below shows the amount of money spent on food, transport and housing by families in one city in 2000 and 2020.",sample:"The bar chart compares how much families in a particular city spent on food, transport and housing in 2000 and 2020.",check:["Đổi shows thành từ khác","Đủ: 3 khoản chi, gia đình, một thành phố, 2 năm","1 câu, không có số liệu"],min:10}},
+ {id:"t1c",n:"Từ tả xu hướng",goal:"Tả tăng, giảm, giữ nguyên cho đúng và đa dạng.",steps:["t1_b1","t1_b2"],learn:[
+  {h:"Động từ xu hướng",p:["**Tăng**: rise, increase, grow, climb","**Giảm**: fall, decrease, decline, drop","**Không đổi**: remain stable, stay the same","**Lên đỉnh**: peak at, reach a peak of","**Lên xuống thất thường**: fluctuate","Quá khứ: rise → rose, fall → fell, grow → grew."]},
+  {h:"Thêm trạng từ cho biết mức độ",p:["**Mạnh**: sharply, dramatically, significantly","**Đều**: steadily, gradually","**Nhẹ**: slightly"],
+   ex:[["ok","The number of tourists rose sharply between 2010 and 2015.",""],["ok","Car use fell slightly over the period.",""]]},
+  {h:"Giới từ đi với số",p:["**from … to …**: tăng từ bao nhiêu lên bao nhiêu.","**by …**: tăng / giảm thêm bao nhiêu.","**at …**: đứng ở mức bao nhiêu."],
+   ex:[["ok","The figure rose from 20% to 35%.","Tăng từ 20% lên 35%."],["ok","The figure rose by 15 percentage points.","Tăng thêm 15 điểm phần trăm."],["ok","In 2015, bus use stood at 20%.","Đứng ở mức 20%."]]},
+  {h:"Đổi sang danh từ cho đa dạng",p:["Động từ + trạng từ → a + tính từ + danh từ."],
+   ex:[["","rose sharply → there was a sharp rise in…"],["","fell slightly → there was a slight fall in…"]]}],
+ quiz:[
+  {q:"Tỷ lệ đi xe buýt từ 20% lên 35%. Câu nào đúng?",a:"Bus use rose from 20% to 35%.",o:["Bus use rose to 20% from 35%.","Bus use rose by 35%.","Bus use was rising at 20% to 35%."],why:"from + số đầu, to + số cuối. rose by 35% nghĩa là tăng thêm 35, sai số."},
+  {q:"Số liệu giảm từ 50% xuống 48%. Cụm nào hợp nhất?",a:"fell slightly",o:["fell dramatically","rose slightly","peaked at"],why:"Giảm 2 điểm là giảm nhẹ: slightly."},
+  {q:"Câu nào đúng ngữ pháp?",a:"There was a sharp rise in the number of cyclists.",o:["There was a sharply rise in the number of cyclists.","The number of cyclists was rise sharply.","The number of cyclists rised sharply."],why:"Sau a dùng tính từ (sharp) + danh từ (rise). Quá khứ của rise là rose, không có rised."},
+  {q:"Con số lên cao nhất 62% năm 2015 rồi giảm. Câu nào đúng?",a:"The figure peaked at 62% in 2015.",o:["The figure peaked on 62% in 2015.","The figure was peak 62% in 2015.","The figure peaked to 62% at 2015."],why:"peak at + số, in + năm."}],
+ write:{task:"Viết 1 câu tả xu hướng sau, dùng động từ + trạng từ.",src:"Tỷ lệ sinh viên đi bộ tới trường tăng từ 8% (2015) lên 20% (2025).",sample:"The proportion of students who walked to campus rose significantly from 8% in 2015 to 20% in 2025.",check:["Động từ ở quá khứ (rose / increased)","Có from … to …","Có trạng từ mức độ (significantly / sharply…)"],min:10}},
+ {id:"t1d",n:"Overview: đoạn ăn điểm nhất",goal:"Nêu 2 đặc điểm lớn nhất, không dẫn số.",steps:["t1_over"],learn:[
+  {h:"Overview là gì",p:["1–2 câu bắt đầu bằng **Overall,** nêu bức tranh chung.","Thiếu Overview thì Task Achievement khó vượt band 5, dù số liệu tả đúng hết."]},
+  {h:"Tìm gì để đưa vào Overview",p:["**Xu hướng chung**: cái gì tăng, cái gì giảm?","**Cao nhất / thấp nhất**: cái nào lớn nhất cả giai đoạn?","**Đổi ngôi**: cái nào vượt cái nào?","Chọn 2 đặc điểm, **không** dẫn số cụ thể."]},
+  {h:"So sánh",p:["Số liệu: Internet 25% → 94%. Smartphone 0% → 92%. Máy tính 40% → 62% (2015) → 50%."],
+   ex:[["no","Overall, internet access rose from 25% to 94%.","Có số chi tiết, và chỉ nói 1 thứ."],["ok","Overall, internet access and smartphone ownership rose dramatically, whereas the figure for computers increased at first but then declined.","2 đặc điểm, không có số."]]}],
+ quiz:[
+  {src:"Số liệu: Xe máy 50% → 30%. Xe buýt 20% → 35%. Ô tô 10% → 8%.",q:"Overview nào tốt nhất?",a:"Overall, the bus replaced the motorbike as the most popular means of transport.",o:["Overall, motorbike use fell from 50% to 30%.","Overall, I think buses are better for the environment.","Overall, car use fell slightly."],why:"Các câu kia có số chi tiết, nêu ý kiến, hoặc chỉ là chi tiết nhỏ. Đổi ngôi đầu là nổi bật nhất."},
+  {q:"Overview KHÔNG nên có gì?",a:"Số liệu cụ thể như 35% hay 2 triệu người",o:["Từ Overall,","Xu hướng chung","So sánh cái cao nhất với cái thấp nhất"],why:"Số cụ thể để dành cho 2 đoạn chi tiết."},
+  {q:"Thiếu Overview thì sao?",a:"Task Achievement khó vượt band 5",o:["Không sao nếu số liệu đúng","Bài bị 0 điểm","Chỉ bị trừ Lexical Resource"],why:"Overview rõ ràng là yêu cầu để lên band 6 ở tiêu chí Task Achievement."}],
+ write:{task:"Viết Overview 1 câu cho số liệu sau.",src:"Giờ dùng mạng xã hội mỗi tuần: 16–24 tuổi 18 giờ, 25–44 tuổi 11 giờ, 45–64 tuổi 6 giờ, 65+ 3 giờ. Giờ xem TV: 6 → 9 → 13 → 20 giờ.",sample:"Overall, younger people spent much more time on social media, whereas older age groups watched considerably more television.",check:["Bắt đầu bằng Overall,","Nêu 2 xu hướng ngược nhau (mạng xã hội / TV)","Không có số cụ thể","Không nêu ý kiến"],min:12}},
+ {id:"t1e",n:"Dẫn số và so sánh",goal:"Viết đoạn chi tiết có số, có so sánh, không liệt kê khô.",steps:["t1_b1","t1_b2"],learn:[
+  {h:"Gom số liệu thành 2 nhóm",p:["Đừng tả từng cột một. Chia làm 2 nhóm: nhóm tăng / nhóm giảm, hoặc nhóm lớn / nhóm nhỏ.","Mỗi nhóm là 1 đoạn chi tiết. Chọn số ở **đầu**, **đỉnh** và **cuối** là đủ."]},
+  {h:"Từ so sánh",p:["**while / whereas**: nối hai số trái ngược trong một câu.","**compared with**: so với.","**the highest / the lowest**: cao nhất / thấp nhất.","**twice as high as**: cao gấp đôi."],
+   ex:[["ok","In 2015, 50% of students rode motorbikes, while only 20% took the bus.",""],["ok","Agriculture used 80% of water in Country A, compared with just 15% in Country C.",""]]},
+  {h:"Một đoạn chi tiết mẫu",ex:[["ok","In 2005, 40% of households owned a computer, while only a quarter had internet access. Over the next decade, internet access rose steadily to 68%, and smartphone ownership climbed from almost zero to 48%. By 2025, the figures for internet access and smartphones had reached 94% and 92% respectively.","Có số, có so sánh, gom theo thời gian, không ý kiến."]]}],
+ quiz:[
+  {q:"Câu nào so sánh đúng?",a:"Car use stood at 10%, whereas 50% of students travelled by motorbike.",o:["Car use stood at 10%, whereas it is good.","Car use was 10% and motorbike was 50% and bus was 20% and walking was 8%.","Car use was lower 10% than motorbike."],why:"whereas nối hai số trái ngược. Các câu kia nêu ý kiến, liệt kê khô, hoặc sai cấu trúc so sánh."},
+  {q:"Đoạn chi tiết nên dẫn số thế nào?",a:"Chọn số ở đầu, đỉnh và cuối của mỗi nhóm",o:["Dẫn hết mọi con số trên biểu đồ","Không cần số, chỉ tả tăng giảm","Chỉ dẫn số lớn nhất"],why:"Dẫn hết là liệt kê, giám khảo trừ điểm vì không biết chọn lọc. Không có số thì thiếu dẫn chứng."},
+  {q:"Số liệu năm 2025: 94% và 92%. Câu nào đúng?",a:"By 2025, the figures had reached 94% and 92% respectively.",o:["By 2025, the figures had reach 94% and 92% respectively.","In 2025, the figures reaching 94% and 92%.","By 2025, the figures will reach 94% and 92% respectively."],why:"had + V3 (reached). respectively = lần lượt theo thứ tự đã nêu. 2025 đã qua nên không dùng will."}],
+ write:{task:"Viết 1–2 câu so sánh số liệu sau, dùng while hoặc whereas.",src:"Nước A: nông nghiệp dùng 80% nước, công nghiệp 12%. Nước C: nông nghiệp 15%, công nghiệp 60%.",sample:"In Country A, agriculture accounted for 80% of water use, whereas industry used only 12%. The opposite was true in Country C, where industry consumed 60%, compared with just 15% for farming.",check:["Có số kèm % chính xác","Có while / whereas / compared with","Không nêu ý kiến hay nguyên nhân"],min:15}}
+]}
+];
+const W_LES=W_COURSE.flatMap(s=>s.lessons.map(l=>Object.assign(l,{stage:s.key})));
+const wlDone=id=>!!(P.wl&&P.wl[id]);
+const wlStageDone=k=>W_COURSE.find(s=>s.key===k).lessons.every(l=>wlDone(l.id));
+function wlOpen(l){const ls=W_COURSE.find(s=>s.key===l.stage).lessons,i=ls.indexOf(l);
+  return wlDone(l.id)||(i>0?wlDone(ls[i-1].id):l.stage==="base"||wlStageDone("base"))}
+const wlNext=()=>W_LES.find(l=>!wlDone(l.id)&&wlOpen(l));
+const wlForStep=k=>W_LES.filter(l=>(l.steps||[]).includes(k));
+const wMd=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+let WL=null;
+function wCourseHTML(){
+  const nx=wlNext(),nd=W_LES.filter(l=>wlDone(l.id)).length;
+  return `<section class="card stack" id="wCourse">
+    <div><div class="eyebrow">Phần 6 · Writing · Lộ trình cho người mới</div><h2>Học từng khúc trước, viết cả bài sau</h2>
+    <p class="muted">Mỗi bài: đọc giảng từng thẻ → vài câu hỏi nhanh → tự viết một câu nhỏ. Học xong chặng nào thì sang luyện đề thật của chặng đó ở bên dưới.</p></div>
+    <div class="bar" role="progressbar" aria-label="Tiến độ lộ trình Writing" aria-valuemin="0" aria-valuemax="${W_LES.length}" aria-valuenow="${nd}"><i style="width:${Math.round(nd/W_LES.length*100)}%"></i></div>
+    <p class="muted" style="font-size:14px">${nd}/${W_LES.length} bài đã học</p>
+    ${nx?`<div class="btns"><button class="btn pri" data-wl="${nx.id}">${nd?"Học tiếp":"Bắt đầu"}: ${esc(nx.n)}</button></div>`:'<p><b>Học xong cả lộ trình rồi.</b> Giờ cày luyện đề bên dưới, quên chỗ nào thì mở lại bài đó.</p>'}
+    ${W_COURSE.map(s=>{const dn=s.lessons.filter(l=>wlDone(l.id)).length,cur=nx?nx.stage===s.key:false;
+      return `<details class="rule" ${cur?"open":""}><summary>${esc(s.name)} · ${dn}/${s.lessons.length} bài</summary><div class="wl-list">${s.lessons.map(l=>{const ok=wlDone(l.id),op=wlOpen(l);
+        return `<button class="opt wl-item ${l===nx?"pick":""}" data-wl="${l.id}" ${op?"":`disabled aria-label="${esc(l.n)} (học bài trước để mở)"`}><span class="wl-n">${ok?"✓":op?W_LES.indexOf(l)+1:ic("lock",14)}</span><span>${esc(l.n)}<small>${esc(l.goal)}</small></span></button>`}).join("")}</div></details>`}).join("")}
+  </section>`;
+}
+function wCourseWire(){document.querySelectorAll("#wCourse [data-wl]").forEach(b=>b.onclick=()=>wLesson(b.dataset.wl))}
+/* study: việc từ tab Hôm nay (studyActive); ret: quay lại màn đang viết khi mở bài học từ một bước luyện đề */
+function wLesson(id,study,ret){
+  gradeCtl?.abort();stopSpeak();
+  const l=W_LES.find(x=>x.id===id);if(!l)return wMenu();
+  WL={l,ph:"learn",i:0,qi:0,ok:0,study:study||null,ret:ret||null};
+  wlRender();try{scrollTo({top:0})}catch(e){}
+}
+const wlUnits=()=>WL.l.learn.length+WL.l.quiz.length+(WL.l.write?1:0);
+function wlPos(){const l=WL.l;return WL.ph==="learn"?WL.i:WL.ph==="quiz"?l.learn.length+WL.qi:WL.ph==="write"?l.learn.length+l.quiz.length:wlUnits()}
+function wlEx(e){const [k,t,note]=e,plain=t.replace(/\*\*/g,"");
+  return `<div class="wl-ex ${k||""}">${k==="ok"?"✅ ":k==="no"?"❌ ":""}${wMd(t)}${k==="ok"&&!plain.includes("→")?sayBtn(plain):""}${note?`<small>${esc(note)}</small>`:""}</div>`}
+function wlRender(){
+  const l=WL.l,n=wlUnits(),p=wlPos();let body="";
+  const head=`<div class="qhead"><button class="btn sm" id="qBack">← ${WL.ret?"Quay lại bài viết":WL.study?"Hôm nay":"Menu"}</button><div class="dots">${Array.from({length:n},(_,k)=>`<i class="${k<p?"ok":k===p?"now":""}"></i>`).join("")}</div><span class="chip">Bài ${W_LES.indexOf(l)+1}</span></div>
+    <div class="eyebrow">${esc(l.n)} · ${WL.ph==="learn"?`Học · thẻ ${WL.i+1}/${l.learn.length}`:WL.ph==="quiz"?`Kiểm tra nhanh · câu ${WL.qi+1}/${l.quiz.length}`:WL.ph==="write"?"Tự viết":"Xong bài"}</div>`;
+  if(WL.ph==="learn"){
+    const c=l.learn[WL.i],last=WL.i===l.learn.length-1;
+    body=`<h2>${esc(c.h)}</h2>${(c.p||[]).map(x=>`<p>${wMd(x)}</p>`).join("")}${(c.ex||[]).map(wlEx).join("")}
+      <div class="btns">${WL.i?'<button class="btn" id="wlPrev">← Thẻ trước</button>':""}<button class="btn pri" id="wlNext">${last?"Hiểu rồi, làm câu hỏi →":"Hiểu rồi, thẻ tiếp →"}</button></div>`;
+  }else if(WL.ph==="quiz"){
+    const q=l.quiz[WL.qi];WL.q=q;WL.opts=shuffle([q.a,...q.o]);WL.tries=0;
+    body=`${q.src?`<div class="src" style="font-size:16px">${wMd(q.src)}</div>`:""}<p class="prompt" style="font-size:18px">${wMd(q.q)}</p>
+      <div class="opts" id="wlOpts">${WL.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}</div>
+      <div id="fb" hidden></div>
+      <div class="btns"><button class="btn" id="wlReview">← Xem lại bài giảng</button><button class="btn pri" id="qNext" hidden>${WL.qi<l.quiz.length-1?"Câu tiếp →":l.write?"Sang phần tự viết →":"Xong bài →"}</button></div>`;
+  }else if(WL.ph==="write"){
+    const w=l.write;
+    body=`<p class="prompt" style="font-size:18px">${wMd(w.task)}</p><div class="src">${wMd(w.src)}</div>
+      <details class="rule"><summary>📋 Checklist bài này (đọc trước khi viết)</summary><ul>${w.check.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></details>
+      ${ruleHint()}<textarea id="wlAns" lang="en" spellcheck="false" placeholder="Write here…"></textarea>
+      <div class="row"><span class="muted" id="wlWc" style="font-size:14px">0 từ</span></div>
+      <div id="fb" hidden></div>
+      <div class="btns" id="wlBtns"><button class="btn" id="wlSkip">Bỏ qua phần viết</button><button class="btn pri" id="wlGrade">${SAMPLE?"Nhờ AI chấm":"Chấm bài"}</button></div>`;
+  }else body=wlEndHTML();
+  $("main").innerHTML=`<section class="card stack">${head}${body}</section>`;
+  $("qBack").onclick=()=>{gradeCtl?.abort();if(WL.ret)WL.ret();else if(WL.study)studyGo("today");else wMenu()};
+  if(WL.ph==="learn"){
+    if($("wlPrev"))$("wlPrev").onclick=()=>{WL.i--;wlRender()};
+    $("wlNext").onclick=()=>{if(WL.i<l.learn.length-1)WL.i++;else WL.ph="quiz";wlRender()};
+  }else if(WL.ph==="quiz"){
+    $("wlOpts").onclick=e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)wlPick(b)};
+    $("wlReview").onclick=()=>{WL.ph="learn";WL.i=l.learn.length-1;wlRender()};
+    $("qNext").onclick=()=>{if(WL.qi<l.quiz.length-1){WL.qi++;wlRender()}else if(l.write){WL.ph="write";wlRender()}else wlFinish()};
+  }else if(WL.ph==="write"){
+    const ta=$("wlAns"),dk="wldraft_"+l.id;try{ta.value=sessionStorage.getItem(dk)||""}catch(e){}
+    const wc=()=>{$("wlWc").textContent=sWords(ta.value)+" từ"};wc();
+    ta.oninput=()=>{wc();try{sessionStorage.setItem(dk,ta.value)}catch(e){}};
+    $("wlSkip").onclick=()=>{gradeCtl?.abort();wlFinish()};
+    $("wlGrade").onclick=wlGrade;
+  }else wlEndWire();
+}
+function wlPick(b){
+  const q=WL.q,v=WL.opts[+b.dataset.k];
+  if(v!==q.a){WL.tries++;b.classList.add("wrong");b.disabled=true;
+    fb("bad",WL.tries>=2?`${pick(NUDGE)} Bí thì bấm <b>Xem lại bài giảng</b> rồi quay lại, câu này vẫn chờ mày.`:pick(NUDGE));return}
+  b.classList.add("right");document.querySelectorAll("#wlOpts .opt").forEach(x=>x.disabled=true);
+  const g=WL.tries?5:10;if(!WL.tries)WL.ok++;gain(g);
+  fb("good",`<div><b>${pick(PRAISE)}</b> +${g} XP</div><div>💡 ${wMd(q.why)}</div>`);
+  $("wlReview").hidden=true;$("qNext").hidden=false;$("qNext").focus();
+}
+function wlAfter(){return `<div class="btns"><button class="btn" id="wlRe">Viết lại</button><button class="btn pri" id="wlDone">Xong bài →</button></div>`}
+function wlAfterWire(){$("wlBtns").hidden=true;
+  $("wlRe").onclick=()=>{$("fb").hidden=true;$("wlBtns").hidden=false;$("wlAns").focus()};
+  $("wlDone").onclick=wlFinish}
+function wlSelf(reason){
+  const w=WL.l.write;
+  fb("tip",`<div>${reason}</div><div><b>Câu mẫu để so:</b></div><div class="ex sample">${esc(w.sample)}</div>
+    <ul class="check" id="chk">${w.check.map(c=>`<li><label><input type="checkbox"> ${esc(c)}</label></li>`).join("")}</ul>
+    <div class="btns"><button class="btn pri" id="selfOk">Tự chấm xong (+ XP theo số ô tick)</button></div>`);
+  $("selfOk").onclick=()=>{const n=[...document.querySelectorAll("#chk input")].filter(x=>x.checked).length;
+    const g=n>=w.check.length?15:n>=w.check.length/2?10:5;gain(g);lrEarn(5);
+    try{sessionStorage.removeItem("wldraft_"+WL.l.id)}catch(e){}
+    fb("good",`<b>+${g} XP</b> · mở thêm 5 phút Nghe + Đọc. Tự giác thế là tốt.${wlAfter()}`);wlAfterWire()};
+}
+function wlErr(e){const c=e&&e.code;if(!$("wlAns"))return;
+  if(c==="cancelled"){$("fb").hidden=true;return}
+  if(NO_AI.includes(c)){SAMPLE=null;wlSelf("AI không chấm được (key sai hoặc hết hạn, xem lại trong Cài đặt), nên mày tự chấm theo checklist.");return}
+  wlSelf(c==="rate_limited"?"AI đang bận vì gọi nhiều quá. Tạm tự chấm, lát nữa thử lại sau.":"Lần này chấm bị lỗi. Mày tự chấm theo checklist, hoặc bấm chấm lại sau.");
+}
+async function wlGrade(){
+  const l=WL.l,w=l.write,ans=$("wlAns").value.trim();
+  if(sWords(ans)<w.min){fb("bad",`Viết ít nhất khoảng ${w.min} từ đã mày.`);return}
+  if(!SAMPLE){wlSelf("Chưa có key AI, nên mày tự so với câu mẫu rồi tick checklist nhé.");return}
+  gradeCtl?.abort();gradeCtl=new AbortController();const btn=$("wlGrade");btn.disabled=true;
+  fb("tip",`AI đang chấm… <button class="btn sm" id="wStop">Dừng</button>`);$("wStop").onclick=()=>gradeCtl.abort();
+  try{
+    const r=await gradeWithClaude({task:`Bài tập nhỏ trong bài học Writing "${l.n}" (người mới học, đang khoảng band 4.5–5): ${w.task} Đề / dữ liệu: ${w.src}`,
+      context:`Câu mẫu tham khảo: ${w.sample} Học viên mới học phần này lần đầu: chấm khích lệ nhưng chỉ rõ lỗi, nhận xét bằng từ ngữ dễ hiểu, tránh thuật ngữ.`,
+      rubric:`Checklist: ${w.check.join("; ")}. 8–10: đạt hết checklist và đúng ngữ pháp; 5–7: đạt phần lớn, còn lỗi nhỏ; dưới 5: sai yêu cầu chính hoặc lỗi ngữ pháp nặng. corrected: bản sửa lỗi của chính bài làm, giữ ý. better: viết lại bài làm ở mức band 6.5, ngắn gọn, giữ ý học viên.`,
+      fields:ERR_FIELD,answer:ans,signal:gradeCtl.signal});
+    if(!btn.isConnected)return;
+    logWeak("writing",`Bài học Writing · ${l.n} · ${w.task}`,ans,r);
+    const g=r.score>=8?20:r.score>=5?15:5;gain(g);lrEarn(5);if(r.score>=8)confetti();
+    try{sessionStorage.removeItem("wldraft_"+l.id)}catch(e){}
+    fb(r.score>=5?"good":"bad",`<div class="row" style="justify-content:flex-start"><span class="score">${r.score}/10</span><b>+${g} XP · +5 phút Nghe + Đọc</b></div>
+      <div>${esc(r.feedback)}</div>
+      ${r.corrected&&r.corrected.trim()!==ans?`<div><b>Sửa lỗi:</b></div><div class="ex sample">${esc(r.corrected)}</div>`:""}
+      ${r.better?`<div><b>Bản hay hơn:</b></div><div class="ex sample">${esc(r.better)}</div>`:""}
+      <div><b>Câu mẫu của bài:</b></div><div class="ex sample">${esc(w.sample)}</div>${wlAfter()}`);
+    wlAfterWire();
+  }catch(e){if(btn.isConnected)wlErr(e)}finally{btn.disabled=false}
+}
+function wlFinish(){
+  const l=WL.l,first=!wlDone(l.id);
+  P.wl=P.wl||{};P.wl[l.id]={t:Date.now(),ok:WL.ok,n:l.quiz.length};
+  if(first)gain(20);save();
+  WL.first=first;WL.ph="end";
+  WL.studyDone=!!(WL.study&&studyFinish(WL.study,"Đã học xong bài"));
+  wlRender();if(first)confetti();
+}
+function wlEndHTML(){
+  const l=WL.l,nx=wlNext(),st=W_COURSE.find(s=>s.key===l.stage),prac=st.practice&&wlStageDone(l.stage)?st.practice:"";
+  const tn=prac==="t1"?"Task 1":"Task 2";
+  return `<h2>Xong bài: ${esc(l.n)}</h2>
+    <p>Câu hỏi đúng ngay lần đầu: <b>${WL.ok}/${l.quiz.length}</b>.${WL.first?" Thưởng học xong bài: <b>+20 XP</b>.":""}</p>
+    ${prac?`<div class="fb tip">Mày học xong ${esc(st.name)}. Giờ thử viết từng khúc trên một đề ${tn} thật: bước nào cũng có gợi ý, khung câu và được chấm riêng.</div>`:""}
+    <div class="btns">${WL.ret?'<button class="btn pri" id="wlRet">← Quay lại bài đang viết</button>':""}
+      ${WL.studyDone?`<button class="btn ${WL.ret?"":"pri"}" id="studyReturn">Học tiếp · Hôm nay</button>`:""}
+      ${prac&&!WL.ret?`<button class="btn ${WL.studyDone?"":"pri"}" id="wlPrac">Luyện đề ${tn} từng bước →</button>`:""}
+      ${nx&&!WL.ret?`<button class="btn ${prac||WL.studyDone?"":"pri"}" id="wlNx">Bài tiếp: ${esc(nx.n)} →</button>`:""}
+      <button class="btn" id="wlMenu">Về menu Writing</button></div>`;
+}
+function wlEndWire(){
+  const st=W_COURSE.find(s=>s.key===WL.l.stage),nx=wlNext();
+  if($("wlRet"))$("wlRet").onclick=()=>WL.ret();
+  if($("studyReturn"))$("studyReturn").onclick=()=>studyGo("today");
+  if($("wlPrac"))$("wlPrac").onclick=()=>{P.wt=st.practice;save();wMenu();const s=$("wPrac");if(s)s.scrollIntoView({block:"start"})};
+  if($("wlNx"))$("wlNx").onclick=()=>wLesson(nx.id);
+  $("wlMenu").onclick=wMenu;
+}
 let W=null,wSaveT=null;
 const wTasks=()=>P.wt==="t1"?W_T1:W_T2;
 const wStepsOf=tt=>tt==="t1"?W1_STEPS:W2_STEPS;
@@ -3070,9 +3409,11 @@ function wMenu(){
   stopSpeak();gradeCtl?.abort();
   const tt=P.wt==="t1"?"t1":"t2",L=wTasks(),t=wCur(),steps=wStepsOf(tt),n=wDoneN(tt,t.id),d=(P.wd||{})[t.id]||{};
   const next=steps.findIndex(s=>!(d.sc&&d.sc[s.k]!=null)),h=(P.whist||[]).slice(-4).reverse();
-  $("main").innerHTML=`<section class="card stack">
-    <div><div class="eyebrow">Phần 6 · Writing Task 1 + Task 2</div><h2>Viết từng khúc rồi ghép thành bài</h2>
+  const stg=W_COURSE.find(s=>s.practice===tt),ready=wlStageDone(stg.key);
+  $("main").innerHTML=`${wCourseHTML()}<section class="card stack" id="wPrac">
+    <div><div class="eyebrow">Luyện đề thật · Task 1 + Task 2</div><h2>Viết từng khúc rồi ghép thành bài</h2>
     <p class="muted">Mỗi đề chia thành ${steps.length} bước nhỏ, bước nào cũng được chấm và sửa. Bước cuối ghép các khúc mày đã viết thành bài hoàn chỉnh rồi chấm band theo 4 tiêu chí.</p></div>
+    ${ready?"":`<div class="fb tip" style="font-size:15px">Mày chưa học xong <b>${esc(stg.name)}</b>. Học trước thì viết mấy bước dưới đây dễ hơn nhiều. Vẫn muốn thử luôn thì cứ làm, mỗi bước đều có nút mở lại bài học liên quan.</div>`}
     <div class="topics" id="wTT"><button data-k="t2" class="${tt==="t2"?"on":""}">Task 2 · Essay<small>${W_T2.length} đề · 250 từ</small></button><button data-k="t1" class="${tt==="t1"?"on":""}">Task 1 · Biểu đồ<small>${W_T1.length} đề · 150 từ</small></button></div>
     <div class="topics" id="wTask">${L.map(x=>`<button data-k="${x.id}" class="${x.id===t.id?"on":""}">${esc(tt==="t1"?x.name:(VOCAB_TOPICS.find(v=>v.key===x.topic)||{vi:x.topic}).vi)}<small>${tt==="t1"?"":esc(W_TYPES[x.type])+" · "}${wDoneN(tt,x.id)}/${steps.length} bước${(P.wd||{})[x.id]&&P.wd[x.id].band!=null?` · band ~${P.wd[x.id].band}`:""}</small></button>`).join("")}</div>
     <div class="cue"><p class="prompt" style="font-size:16px">${esc(t.q)}</p></div>
@@ -3086,7 +3427,7 @@ function wMenu(){
   $("wTask").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(tt==="t1")P.wt1=b.dataset.k;else P.wt2=b.dataset.k;save();wMenu()};
   $("wGo").onclick=()=>wView(next<0?steps.length-1:Math.max(0,next));
   if($("wReset"))$("wReset").onclick=()=>{if(!confirm("Xóa hết bài nháp và điểm của đề này để viết lại?"))return;delete P.wd[t.id];save();wMenu()};
-  bindLogCard(wMenu);
+  wCourseWire();bindLogCard(wMenu);
 }
 function wView(si,target){
   gradeCtl?.abort();
@@ -3095,7 +3436,9 @@ function wView(si,target){
   const st=steps[si],d=wD(t.id);W={tt,t,si,st,d,tries:0,target};
   const head=`<div class="qhead"><button class="btn sm" id="qBack">← Menu</button><span class="chip">${tt==="t1"?"Task 1":"Task 2"} · bước ${si+1}/${steps.length}</span></div>
     <div class="topics" id="wSteps">${steps.map((s,i)=>`<button data-i="${i}" class="${i===si?"on":""}">${i+1}. ${esc(s.n)}<small>${d.sc[s.k]==null?"chưa làm":d.sc[s.k]==="self"?"tự chấm ✓":s.kind?"✓ đúng":s.k==="full"?"band ~"+d.band:d.sc[s.k]+"/10"}</small></button>`).join("")}</div>
-    <div class="cue"><p class="prompt" style="font-size:16px">${esc(t.q)}</p>${tt==="t1"?wChart(t):`<span class="muted" style="font-size:13px">Dạng đề: ${esc(W_TYPES[t.type])}</span>`}</div>`;
+    <div class="cue"><p class="prompt" style="font-size:16px">${esc(t.q)}</p>${tt==="t1"?wChart(t):`<span class="muted" style="font-size:13px">Dạng đề: ${esc(W_TYPES[t.type])}</span>`}</div>
+    ${(les=>les.length?`<div class="row" id="wLes" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${les.map(l=>`<button class="btn sm" data-wlr="${l.id}">📖 ${wlDone(l.id)?"Ôn lại":"Học"} bài: ${esc(l.n)}</button>`).join("")}</div>`:"")(wlForStep(tt+"_"+st.k))}`;
+  const smp=!st.kind&&st.k!=="full"&&(tt==="t2"?["para","thesis"]:["para","over"]).includes(st.k)?t[st.k]:"";
   let body="";
   if(st.kind){
     const mc=tt==="t1"?t.mc:{q:"Đề này thuộc dạng nào?",a:W_TYPES[t.type],o:Object.keys(W_TYPES).filter(k=>k!==t.type).map(k=>W_TYPES[k]).slice(0,3)};
@@ -3121,6 +3464,7 @@ function wView(si,target){
       ${idea?`<details class="rule"><summary>💡 Gợi ý ý để viết (tiếng Việt)</summary><p style="margin:6px 0 0">${esc(idea)}</p></details>`:""}
       ${frames.length?`<details class="rule" open><summary>🧩 Khung câu (chạm để chèn)</summary><div class="row" id="wFr" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:6px">${frames.map(f=>`<button class="chip" data-w="${esc(f)}" style="cursor:pointer;white-space:normal;text-align:left">${esc(f)}</button>`).join("")}</div></details>`:""}
       ${ws.length&&st.k!=="para"?`<details class="rule"><summary>${tt==="t1"?"📈 Cụm tả số liệu":"📚 Từ vựng chủ đề"} (chạm để chèn)</summary><div class="row" id="wVw" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:6px">${ws.map(w=>`<button class="chip" data-w="${esc(w.w)}" style="cursor:pointer" ${w.vi?`title="${esc(w.vi)}"`:""}>${esc(w.w)}${w.vi?` <span class="muted" style="font-weight:600">· ${esc(w.vi)}</span>`:""}</button>`).join("")}</div></details>`:""}
+      ${smp?`<div class="veil" id="wSmp" role="button" tabindex="0" aria-label="Mở câu mẫu"><div class="vin" aria-hidden="true">${esc(smp)}</div><span class="vtag">Bí quá? Chạm để xem câu mẫu (thử tự viết trước đã)</span></div>`:""}
       ${ruleHint()}<textarea id="wrAns" lang="en" spellcheck="false" placeholder="${esc(frames[0]||"Write here…")}"></textarea>
       <div class="row"><span class="muted" id="wWc" style="font-size:14px"></span></div>
       <div id="fb" hidden></div>
@@ -3130,6 +3474,9 @@ function wView(si,target){
   $("qBack").onclick=()=>{gradeCtl?.abort();save();if(target)studyGo("today");else wMenu()};
   $("wSteps").onclick=e=>{const b=e.target.closest("button");if(!b)return;save();wView(+b.dataset.i,target)};
   const on=$("wSteps").querySelector(".on");if(on)$("wSteps").scrollLeft=Math.max(0,on.offsetLeft-60);
+  if($("wLes"))$("wLes").onclick=e=>{const b=e.target.closest("[data-wlr]");if(!b)return;save();wLesson(b.dataset.wlr,null,()=>wView(si,target))};
+  if($("wSmp")){const v=$("wSmp"),open=()=>{if(v.classList.contains("open"))return;v.classList.add("open");v.removeAttribute("role");v.removeAttribute("tabindex");v.querySelector(".vin").removeAttribute("aria-hidden")};
+    v.onclick=open;v.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}}}
   if(st.kind){$("wOpts").onclick=e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)wPick(b)};if(d.sc[st.k]!=null)fb("tip",`Bước này mày làm đúng rồi. ${tt==="t1"?esc(t.mc.why):esc(W_TYPE_WHY[t.type])}<div class="btns"><button class="btn pri" id="wNext">Bước tiếp →</button></div>`),wNextWire();return}
   const ta=$("wrAns");
   if(st.k==="full"){ta.value=d.full||wJoin();$("wJoin").onclick=()=>{if(ta.value.trim()&&!confirm("Ghép lại sẽ thay bài trong ô bằng các khúc ở từng bước. Ghép chứ?"))return;ta.value=wJoin();wInput()}}
@@ -4095,6 +4442,8 @@ function studyOutput(tab,minutes){
     return {kind:tab,tab,minutes,id:q.id,i:q.i,title:topic.topic,reason:"Trả lời thẳng, thêm lý do và một chi tiết thật."};
   }
   const tt=P.wt==="t1"?"t1":"t2",tasks=tt==="t1"?W_T1:W_T2,steps=wStepsOf(tt);
+  const nl=wlNext();
+  if(nl&&(!wlStageDone("base")||!wlStageDone(tt)))return {kind:tab,tab,minutes,lesson:nl.id,title:nl.n,reason:"Bài kế tiếp trong lộ trình Writing: đọc giảng, làm câu hỏi nhanh, viết một câu nhỏ."};
   const order=[wCur(),...tasks.filter(t=>t!==wCur())],options=order.flatMap(t=>steps.map((s,i)=>({t,s,i})))
     .filter(({s})=>!s.kind&&s.k!=="full");
   const {t,s,i}=options.find(({t,s})=>P.wd?.[t.id]?.sc?.[s.k]==null)||options[new Date().getDate()%options.length];
@@ -4130,6 +4479,7 @@ function studyPlan(){
 function studyTaskText(t){
   if(t.kind==="due")return [`Ôn ${t.ids.length} câu tới hạn`,`${STUDY_SKILLS[t.tab]} · trả lời trước khi mở đáp án.`];
   if(t.kind==="focus")return [STUDY_TYPES[t.type],`${t.ids.length} câu ${t.fresh?"mày chưa làm": "theo dạng"} · ${t.reason}`];
+  if(t.kind==="writing"&&t.lesson)return [`Writing · Bài học: ${t.title}`,t.reason];
   if(t.kind==="writing")return [`Writing ${t.tt==="t1"?"Task 1":"Task 2"} · ${t.title}`,t.reason];
   return [`Speaking Part 1 · ${t.title}`,t.reason];
 }
@@ -4188,6 +4538,7 @@ function studyStart(index){
   studyGo(t.tab);
   studyActive={plan,t};
   if(t.kind==="speaking")return pView("p1",t.i,t.id);
+  if(t.kind==="writing"&&t.lesson)return wLesson(t.lesson,studyActive);
   if(t.kind==="writing")return wView(t.i,t);
   const ids=t.ids.filter(id=>studyCatalog.get(id)?.tab===t.tab);
   if(!ids.length){plan.tasks.splice(index,1);save();return studyGo("today")}

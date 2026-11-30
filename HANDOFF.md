@@ -2,7 +2,16 @@
 
 > Đọc file này trước nếu là chat/session mới tiếp quản. File nằm NGAY TRONG repo
 > `serene1012/poewkfsdn-lkjxcoiwer` — clone repo này về là có đủ (app + handoff + bệ thử theme).
-> **MỚI NHẤT — phiên 2026-11-27 (sw `lo-ielts-v21`):**
+> **MỚI NHẤT — phiên 2026-11-30 (sw `lo-ielts-v23`): Lộ trình bài học Writing cho người mới**
+> - User báo Writing "thiết kế như tao biết tuốt": vào thẳng viết từng bước mà chưa được dạy. Thêm `W_COURSE` (15 bài, 3 chặng:
+>   Làm quen · Task 2 từng khúc · Task 1 từng khúc) nằm đầu tab Writing. Mỗi bài: thẻ giảng (`learn`) → câu hỏi (`quiz`) →
+>   tự viết 1 câu (`write`, chấm qua `gradeWithClaude` + `logWeak("writing")`, không key thì tự chấm checklist).
+>   Tiến độ `P.wl[id]`. Mở khóa tuần tự trong chặng; Chặng 0 xong mới mở Task 2 và Task 1. Luyện đề cũ (`wMenu`/`wView`) giữ nguyên,
+>   chỉ thêm: nhắc học trước nếu chưa xong chặng, nút "Học / Ôn lại bài" ở mỗi bước (`l.steps`), ô che câu mẫu ở bước paraphrase /
+>   thesis / overview. Tab Hôm nay giao bài học kế tiếp (`t.lesson`) khi chưa xong Chặng 0 hoặc chặng của Task đang chọn.
+>   Verify: Playwright 375px + 1100px tối, fetch Gemini giả, Hôm nay → bài học → đánh dấu xong, 8 tab 0 lỗi JS. Chưa thử key thật.
+>
+> Cũ: **phiên 2026-11-27 (sw `lo-ielts-v21`):**
 > - **Tab 6 · Writing mới** (các tab sau dời số: 7 · Thi thử, 8 · Tiến bộ). Viết từng bước rồi ghép bài:
 >   Task 2 (`W_T2`, 6 đề, mỗi đề gắn `topic` của VOCAB_TOPICS): đọc đề (chọn dạng) → paraphrase → câu quan điểm →
 >   thân bài 1 → thân bài 2 → kết → ghép bài & chấm 4 tiêu chí. Task 1 (`W_T1`, 4 đề, biểu đồ cột SVG `wChart` hoặc bảng):
