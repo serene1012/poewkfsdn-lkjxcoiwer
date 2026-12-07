@@ -225,6 +225,12 @@ textarea:focus{border-color:var(--accent)}
 .bigopts .opt{font-size:21px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
 .passage{position:relative;max-height:46vh;overflow-y:auto;border:2px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--head);font-size:16px;font-weight:500;line-height:1.7;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
 .passage.full{max-height:none}
+.reading-term{display:inline;border:0;padding:0;background:transparent;font:inherit;line-height:inherit;color:inherit;text-decoration:underline dotted var(--accent-d);text-underline-offset:3px;cursor:pointer}
+.reading-term:hover,.reading-term:focus-visible{color:var(--accent-d)}
+.reading-note{border-top:1px solid var(--line);padding:4px 0}
+.reading-note p,#rDefinition p{margin:4px 0}
+.reading-note small,#rDefinition small{display:block;margin-bottom:8px}
+#rDefinition{background:var(--head);border-radius:12px;padding:12px 16px}
 .passage p{border-radius:8px}
 .passage p.on{outline:3px dashed var(--accent);outline-offset:4px}
 .passage .pl{font-weight:900;color:var(--accent-d);margin-right:6px}
@@ -2175,6 +2181,127 @@ const NEWS_ITEMS=[
 const newsToday=()=>NEWS_ITEMS[Math.floor(Date.parse(dayKey())/86400000)%NEWS_ITEMS.length];
 const RQ=Object.fromEntries(READING_PASSAGES.flatMap(p=>p.qs).map(q=>[q.id,q]));
 const RPASS=Object.fromEntries(READING_PASSAGES.map(p=>[p.id,p]));
+// Mỗi mục gắn từ với câu gốc theo vị trí đoạn và câu (tính từ 0).
+const READING_GLOSSARY = {
+  myco: [
+    [0, 1, "account for", "chiếm một phần trong tổng lượng khí thải"],
+    [1, 1, "binds", "kết dính các vật liệu rời lại với nhau"],
+    [2, 2, "insulator", "vật liệu cách nhiệt"],
+    [3, 1, "load-bearing walls", "tường chịu lực của tòa nhà"],
+    [4, 0, "temporary structures", "công trình chỉ dùng trong thời gian ngắn"]
+  ],
+  vfarm: [
+    [0, 2, "stacked layers", "các tầng trồng cây xếp chồng lên nhau"],
+    [1, 1, "nutrient-rich solution", "dung dịch giàu chất dinh dưỡng để nuôi cây"],
+    [2, 0, "conventional agriculture", "nông nghiệp theo phương thức truyền thống"],
+    [3, 1, "cancelled out", "bị triệt tiêu, ở đây là mất đi lợi ích giảm phát thải"],
+    [4, 1, "Staple crops", "cây lương thực chính, như lúa mì và lúa gạo"]
+  ],
+  salt: [
+    [0, 0, "average intake", "lượng muối tiêu thụ trung bình"],
+    [1, 1, "dough", "khối bột đã nhào để làm bánh"],
+    [2, 0, "gradually", "từng chút một qua thời gian"],
+    [3, 1, "taste receptors", "các thụ thể cảm nhận vị trên lưỡi"],
+    [4, 1, "aroma", "mùi thơm của thực phẩm"]
+  ],
+  duned: [
+    [0, 2, "being tracked", "được theo dõi qua nhiều năm trong nghiên cứu"],
+    [1, 2, "retention rate", "tỷ lệ người ban đầu vẫn tiếp tục tham gia nghiên cứu"],
+    [2, 1, "impulsive", "hay hành động bốc đồng"],
+    [3, 1, "grip strength", "lực nắm của bàn tay"],
+    [4, 1, "persistent", "kéo dài, dai dẳng"]
+  ],
+  buy: [
+    [0, 0, "aisles", "các lối đi giữa những dãy kệ"],
+    [1, 2, "dwell time", "thời gian khách nán lại khi mua sắm"],
+    [2, 1, "stimulates appetite", "kích thích cảm giác thèm ăn"],
+    [3, 1, "at eye level", "ngang tầm mắt của người mua"],
+    [4, 2, "decoy", "lựa chọn làm mồi nhử để hướng khách sang lựa chọn khác"]
+  ],
+  sgplan: [
+    [0, 1, "hinterland", "vùng nội địa làm hậu phương cho thành phố"],
+    [1, 0, "value chain", "chuỗi các hoạt động tạo ra giá trị kinh tế"],
+    [2, 1, "land reclamation", "việc lấn biển để tạo thêm đất sử dụng"],
+    [3, 1, "catchment area", "vùng thu nước tự nhiên"],
+    [4, 2, "workforce", "lực lượng lao động"]
+  ],
+  fam: [
+    [0, 1, "entrepreneurs", "những người đứng ra lập và điều hành doanh nghiệp"],
+    [1, 4, "low turnover", "tỷ lệ nhân viên nghỉ việc thấp"],
+    [2, 2, "generous leave", "chế độ cho nhân viên nghỉ nhiều ngày"],
+    [3, 0, "consultancy", "công ty cung cấp dịch vụ tư vấn"],
+    [4, 1, "drift away", "dần rời đi để chuyển sang nơi làm việc khác"]
+  ]
+};
+const readingWordIndex = new Map();
+for(const passage of READING_PASSAGES){
+  for(const [paragraph, sentence, term, meaning] of READING_GLOSSARY[passage.id] || []){
+    const key = passage.id + "/" + term.toLowerCase();
+    const quote = passage.paras[paragraph].s[sentence];
+    readingWordIndex.set(key, {key, passage, paragraph, sentence, term, meaning, quote});
+  }
+}
+function savedReadingWords(){
+  return Array.isArray(P.readingWords) ? P.readingWords : [];
+}
+function readingWordCard(word){
+  return `<p>${esc(word.meaning)}</p><p lang="en"><i>${esc(word.quote)}</i></p>
+    <small class="muted">${esc(word.passage.title)} · Đoạn ${esc(word.passage.paras[word.paragraph].l)}</small>`;
+}
+function readingNotebook(){
+  const keys = savedReadingWords().filter(key => readingWordIndex.has(key));
+  return `<details class="rule" id="rNotebook"><summary>Sổ từ Reading (${keys.length})</summary>
+    ${keys.length ? keys.map(key => {
+      const word = readingWordIndex.get(key);
+      return `<details class="reading-note"><summary lang="en">${esc(word.term)}</summary>${readingWordCard(word)}
+        <button class="btn sm" data-remove="${esc(key)}">Bỏ khỏi sổ</button></details>`;
+    }).join("") : `<p>Chạm vào từ gạch chân khi làm bài Đọc rồi chọn “Lưu vào sổ”.</p>`}</details>`;
+}
+function bindReadingNotebook(){
+  const book = $("rNotebook");
+  book.onclick = event => {
+    const button = event.target.closest("[data-remove]");
+    if(!button) return;
+    P.readingWords = savedReadingWords().filter(key => key !== button.dataset.remove);
+    save();
+    book.outerHTML = readingNotebook();
+    $("rNotebook").open = true;
+    $("rNotebook").querySelector("summary").focus();
+    bindReadingNotebook();
+  };
+}
+function glossedSentence(text, word){
+  if(!word) return esc(text);
+  const start = text.indexOf(word.term);
+  if(start < 0) return esc(text);
+  return esc(text.slice(0, start)) +
+    `<button class="reading-term" lang="en" data-word="${esc(word.key)}" aria-controls="rDefinition">${esc(word.term)}</button>` +
+    esc(text.slice(start + word.term.length));
+}
+function bindReadingLookup(){
+  const panel = $("rDefinition");
+  $("rPass").onclick = event => {
+    const trigger = event.target.closest("[data-word]");
+    if(!trigger) return;
+    const word = readingWordIndex.get(trigger.dataset.word);
+    panel.innerHTML = `<strong lang="en">${esc(word.term)}</strong>${readingWordCard(word)}
+      <div class="btns"><button class="btn sm" id="rSaveWord">Lưu vào sổ</button>
+      <button class="btn sm" id="rCloseWord">Quay lại bài đọc</button></div>`;
+    panel.hidden = false;
+    const button = $("rSaveWord");
+    const showSaved = () => { button.textContent = "Đã lưu vào sổ"; button.disabled = true; };
+    if(savedReadingWords().includes(word.key)) showSaved();
+    button.onclick = () => {
+      P.readingWords = [...new Set([...savedReadingWords(), word.key])];
+      save();
+      showSaved();
+      $("rCloseWord").focus({preventScroll:true});
+    };
+    $("rCloseWord").onclick = () => { panel.hidden = true; trigger.focus(); };
+    panel.focus();
+  };
+}
+
 const ROMAN=["i","ii","iii","iv","v","vi","vii","viii","ix","x"];
 const TFNG_LABEL={T:"TRUE",F:"FALSE",NG:"NOT GIVEN"};
 const R_TIMES=[0,10,15,20];
@@ -2206,12 +2333,14 @@ function readMenu(){
     <div class="topics" id="rpass">${READING_PASSAGES.map(x=>`<button data-k="${x.id}" class="${x.id===p.id?"on":""}">${x.emoji} ${esc(x.topic)}<small>${P.rbest[x.id]!=null?`tốt nhất ${P.rbest[x.id]}/${x.qs.length}`:`${x.qs.length} câu`}</small></button>`).join("")}</div>
     <div class="stack" style="gap:6px"><span class="muted" style="font-size:14px">⏱ Đồng hồ đếm ngược (tùy chọn):</span>
     <div class="topics" id="rtime">${R_TIMES.map(t=>`<button data-t="${t}" class="${P.rtime===t?"on":""}">${t?t+" phút":"Tắt"}</button>`).join("")}</div></div>
+    ${readingNotebook()}
     <details class="rule"><summary>📌 Phân biệt FALSE và NOT GIVEN</summary><ul>${READING_TIPS.map(t=>`<li>${t}</li>`).join("")}</ul></details>
   </section>
   <section class="modes">${R_MODES.map(m=>`<button class="mode ${m.id==="review"&&nw?"hot":""}" data-m="${m.id}" ${m.id==="review"?'style="grid-column:1/-1"':""}><span class="ic">${ic(m.ic,30)}</span><b>${m.name}</b>
     <span>${m.id==="review"?(nw?`${nw} câu đang chờ mày`:"Chưa sai câu nào, ngon"):m.d}</span></button>`).join("")}</section>
   ${newsCardHTML()}
   <section class="card"><p class="muted" style="font-size:14px">Đúng ngay lần đầu +20 XP · đúng lần hai +15 · xem đáp án +5. Trả lời xong, câu chứa đáp án trong bài được tô vàng. Thi thật mỗi passage dài gấp ba và có 20 phút; bài ở đây ngắn hơn nên 10–15 phút là vừa.</p></section>`;
+  bindReadingNotebook();
   $("rpass").onclick=e=>{const b=e.target.closest("button");if(!b)return;P.rpass=b.dataset.k;save();readMenu()};
   $("rtime").onclick=e=>{const b=e.target.closest("button");if(!b)return;P.rtime=+b.dataset.t;save();readMenu()};
   document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>startR(b.dataset.m));
@@ -2235,8 +2364,14 @@ function rTimer(){
   if(left<=0){R.late=true;el.textContent="⏰ Hết giờ";el.classList.add("late");stopTimer();return}
   el.textContent="⏱ "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
 }
-function passageHTML(p,focus){
-  return p.paras.map((x,pi)=>`<p data-p="${pi}" class="${pi===focus?"on":""}"><span class="pl">${x.l}</span>${x.s.map((s,si)=>`<span data-s="${pi}-${si}">${esc(s)}</span>`).join(" ")}</p>`).join("");
+function passageHTML(p,focus,withGlossary=false){
+  const words = new Map();
+  if(withGlossary){
+    for(const word of readingWordIndex.values()){
+      if(word.passage === p) words.set(`${word.paragraph}-${word.sentence}`, word);
+    }
+  }
+  return p.paras.map((x,pi)=>`<p data-p="${pi}" class="${pi===focus?"on":""}"><span class="pl">${x.l}</span>${x.s.map((s,si)=>`<span data-s="${pi}-${si}">${glossedSentence(s,words.get(`${pi}-${si}`))}</span>`).join(" ")}</p>`).join("");
 }
 function rScrollTo(el){const box=$("rPass");if(el&&box)box.scrollTop=Math.max(0,el.offsetTop-12)}
 function rMark(it){
@@ -2259,11 +2394,14 @@ function renderRQ(){
   $("main").innerHTML=`<section class="card stack">
     <div class="qhead"><button class="btn sm" id="qBack">← Menu</button>${dots()}${R.end?`<span class="chip ${R.late?"late":""}" id="rTimer">⏱</span>`:`<span class="chip">${R.i+1}/${R.qs.length}</span>`}</div>
     <div class="row"><div class="eyebrow">${p.emoji} ${esc(p.title)}</div><button class="btn sm" id="rFull" style="white-space:nowrap;flex:none">${R.full?"Thu gọn":"Mở rộng"}</button></div>
-    <div class="passage ${R.full?"full":""}" id="rPass" tabindex="0" aria-label="Bài đọc">${passageHTML(p,q.t==="head"?q.p:-1)}</div>
+    <small class="muted">Chạm vào từ gạch chân để xem nghĩa trong câu.</small>
+    <div class="passage ${R.full?"full":""}" id="rPass" tabindex="0" aria-label="Bài đọc">${passageHTML(p,q.t==="head"?q.p:-1,true)}</div>
+    <div id="rDefinition" role="region" aria-label="Nghĩa từ trong bài" tabindex="-1" hidden></div>
     <div class="eyebrow">${head}</div>${body}${choices}
     <div id="fb" hidden></div>
     <div class="btns"><button class="btn" id="qReveal">Xem đáp án (chỉ +5)</button><button class="btn pri" id="qNext" hidden>Câu tiếp →</button></div>
   </section>`;
+  bindReadingLookup();
   if(R.end)R.late?($("rTimer").textContent="⏰ Hết giờ"):rTimer();
   if(q.t==="head")rScrollTo(document.querySelector(`#rPass p[data-p="${q.p}"]`));
   $("qBack").onclick=R.study?()=>studyGo("today"):readMenu;
